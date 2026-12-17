@@ -36,9 +36,9 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | R5.1 | spec F5, get_decisions_for | ✅ |
 | R5.2 | spec F5, check_against_decisions | ✅ |
 | R5.3 | spec F5, record_decision | ✅ |
-| R5.4 | spec F5 + E6, skill.md and Claude Code connection guide | ⚠️ O-4 |
+| R5.4 | spec F5 + E6, skill.md and Claude Code connection guide | ✅ |
 | R5.5 | milestone M1, four-step MCP success test and fallback | ✅ |
-| R5.6 | spec E6, tools run as app identity | ⚠️ O-5 |
+| R5.6 | spec E6, tools run as app identity | ✅ |
 | R6.1 | spec F6, create and delete dh-demo data, rerunnable | ✅ |
 | R7.1 | spec F7, LLM judges top 3 candidates, switch and fallback | ✅ |
 | R7.2 | spec F7, llm module main-llm, model claude | ✅ |
@@ -67,14 +67,14 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | R12.12 | milestone M4 + "Trước 1/1/2027", payment method and billing warning | ⚠️ O-8 |
 
 ## Epics
-- e0-risk-spike (#4): R10.1, R10.2, R10.3, R10.4, R10.5, R10.6, R10.7, R10.8. cut; R10.8 waits on O-3. #5 hello-world panel on dev site.
+- e0-risk-spike (#4): R10.1, R10.2, R10.3, R10.4, R10.5, R10.6, R10.7, R10.8. cut; R10.8 waits on O-3. #5 hello-world panel on dev site. #6 MCP tool works on production.
 
 ## Open points
 - ⚠️ O-1: keep the Teamwork Graph layer (F8)? Owed by the user, after the spike, since 2026-12-15. Needed before R8.1.
 - ⚠️ O-2: keep Confluence (F9)? Owed by the user, after the spike, since 2026-12-15. Needed before R9.1.
 - ⚠️ O-3: spec E0 tests an install on a second site; rule forbids creating an install link and milestone puts that test in M5. Which holds? Owed by the user since 2026-12-17. Needed before R10.8.
-- ⚠️ O-4: which MCP endpoint path works, `/forge/<appId>` or `/forge/v1/{appId}`? Owed by the agent (spike) since 2026-12-15. Needed before R5.4.
-- ⚠️ O-5: does an MCP invocation carry the caller's accountId (D-2)? Owed by the agent (spike) since 2026-12-17. Needed before R5.6.
+- ✅ O-4: D-12.
+- ✅ O-5: D-13.
 - ⚠️ O-6: does MCP need Rovo enabled on the site? Owed by the agent (spike) since 2026-12-15. Needed before R12.4.
 - ⚠️ O-7: is the Devpost registration done? Owed by the user since 2026-12-15. Needed before R12.8.
 - ⚠️ O-8: does the developer console warn that a payment method is needed before 2027-01-01? Owed by the user since 2026-12-17. Needed before R12.12.
@@ -91,13 +91,15 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - D-9: only a person supersedes.
 - D-10: keyword matching is English only.
 - D-11: in E0, development deploys run without asking; production asks each time.
+- D-12: MCP endpoint is `/forge/<appId>`.
+- D-13: MCP calls carry the caller account id, so D-2 permission check is possible.
 
 ## Infrastructure
 | Component | First needed by | Status |
 |---|---|---|
 | Forge CLI and dev site | R10.1 | ready |
 | Forge app, Jira issue panel | R10.1 | built in spike/ (#5) |
-| rovo:mcp tool, production environment | R10.2 | not started; user enables the tool and accepts OAuth |
+| rovo:mcp tool, production environment | R10.2 | built in spike/ (#6); admin enables tools per installation |
 | Jira issue events trigger | R10.3 | not started |
 | Forge LLM | R10.4 | not started; user adds a payment method |
 | Teamwork Graph API | R10.5 | not started |

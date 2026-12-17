@@ -1,4 +1,23 @@
 modules:
+  rovo:mcp:
+    - key: dhook-mcp
+      name: Decision Hook spike MCP
+      tools:
+        - dhook-echo
+  action:
+    - key: dhook-echo
+      name: Echo a message
+      function: echo
+      actionVerb: GET
+      description: >
+        Returns the given message unchanged, with the names of the invocation
+        fields the app received. Use it to test the connection.
+      inputs:
+        message:
+          title: Message
+          type: string
+          required: true
+          description: The text to return
   jira:issuePanel:
     - key: decision-hook-spike-hello-world-issue-panel
       resource: main
@@ -8,6 +27,8 @@ modules:
       title: Decision Hook spike
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   function:
+    - key: echo
+      handler: mcp.echo
     - key: resolver
       handler: index.handler
 resources:
