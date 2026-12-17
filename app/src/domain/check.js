@@ -7,7 +7,7 @@ const CHECKED_FIELDS = ['summary', 'description', 'labels', 'components', 'proje
 const inputs = ({ fields: f }) => JSON.stringify([f.project.id, f.security, f.summary, f.description, f.labels, f.components]);
 
 // Keeps the open conflicts of an issue in step with what the issue says now.
-export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, changelog }, { jira, decisions, conflicts }) => {
+export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, changelog }, { jira, decisions, conflicts, dismissals }) => {
   if (selfGenerated) return;
   // D-7: every new issue, after that only changes to these fields.
   if (eventType === 'avi:jira:updated:issue' && !changelog.items.some((i) => CHECKED_FIELDS.includes(i.fieldId ?? i.field))) return;
@@ -16,7 +16,7 @@ export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, chan
 
   const { project, summary, description, labels, components } = issue.fields;
   const rows = await conflicts.listForIssue(issue.id);
-  const dismissed = new Set(rows.filter((r) => r.status !== 'open').map((r) => r.decisionId));
+  const dismissed = new Set((await dismissals.listForIssue(issue.id)).map((r) => r.decisionId));
   const found = findCandidates(
     {
       id: issue.id,
@@ -34,7 +34,7 @@ export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, chan
   // shortcut: two runs for one issue can overlap and leave a stale row; the next edit removes it.
   const wanted = new Set(found.map((d) => d.commentId));
   for (const row of rows) {
-    if (row.status === 'open' && !wanted.has(row.decisionId)) await conflicts.remove(issue.id, row.decisionId);
+    if (!wanted.has(row.decisionId)) await conflicts.remove(issue.id, row.decisionId);
   }
   for (const { commentId } of found) {
     if (rows.some((r) => r.decisionId === commentId)) continue;
@@ -43,7 +43,6 @@ export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, chan
       issueKey: issue.key,
       projectId: project.id,
       decisionId: commentId,
-      status: 'open',
       createdAt: new Date().toISOString(),
     });
   }

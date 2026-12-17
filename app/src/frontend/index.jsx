@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Heading, Lozenge, SectionMessage, Stack, Text, User } from '@forge/react';
+import ForgeReconciler, { Button, Heading, Lozenge, SectionMessage, Stack, Text, User } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
 const Decision = ({ decision }) => (
@@ -21,9 +21,15 @@ const App = () => {
   useEffect(() => {
     invoke('list').then(setData, () => setFailed(true));
   }, []);
-  if (failed) return <Text>Could not load decisions. Reload the page to try again.</Text>;
+  if (failed) return <Text>Decision Hook could not do that. Reload the page to try again.</Text>;
   if (!data) return <Text>Loading...</Text>;
   const { decisions, conflicts } = data;
+  // Removed here, not reloaded: two clicks must not bring each other's conflict back.
+  const dismiss = (decisionId) =>
+    invoke('dismiss', { decisionId }).then(
+      () => setData((shown) => ({ ...shown, conflicts: shown.conflicts.filter((d) => d.commentId !== decisionId) })),
+      () => setFailed(true),
+    );
   if (decisions.length === 0 && conflicts.length === 0) {
     return <Text>No decisions yet. Start a comment with "Decision:" to record one.</Text>;
   }
@@ -33,7 +39,10 @@ const App = () => {
         <SectionMessage appearance="warning" title="Possible conflict">
           <Stack space="space.200">
             {conflicts.map((d) => (
-              <Decision key={d.commentId} decision={d} />
+              <Stack key={d.commentId} space="space.100" alignInline="start">
+                <Decision decision={d} />
+                <Button onClick={() => dismiss(d.commentId)}>Not a conflict</Button>
+              </Stack>
             ))}
           </Stack>
         </SectionMessage>

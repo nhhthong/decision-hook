@@ -4,11 +4,11 @@
 **Parent:** core-m2
 **Requirements:** R2.1, R2.2, R2.4
 **Blocked by:** 22 (done)
-**Status:** in-review
+**Status:** done
 **New infrastructure:** issue created and updated triggers, conflict entity, project index on decision
 **Files:** app/
 **Proof:** `node --test` in app/ exits 0; a contrary issue on the dev site shows "Possible conflict" on its panel
-**Step:** deliver
+**Step:** close
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/24
 **Base:** 73fe8ce
 **Baseline:** green (`node --test`, 19 pass)

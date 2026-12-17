@@ -7,12 +7,13 @@ const issues = {
   secured: { fields: { project: { id: 'p1' }, security: { id: '9' } } },
   moved: { fields: { project: { id: 'p2' } } },
 };
-const panel = (stored, rows = Object.keys(stored).map((decisionId) => ({ decisionId, status: 'open' }))) =>
+const panel = (stored, rows = Object.keys(stored).map((decisionId) => ({ decisionId })), dismissed = []) =>
   panelData(
     { issueId: '2', projectId: 'p1' },
     {
       decisions: { listForIssue: async () => ['own'], get: async (id) => stored[id] },
       conflicts: { listForIssue: async () => rows },
+      dismissals: { get: async (issueId, decisionId) => (dismissed.includes(decisionId) ? {} : undefined) },
       jira: { getIssue: async (id) => issues[id] ?? null },
     },
   );
@@ -20,12 +21,7 @@ const active = (issueId) => ({ issueId, status: 'active' });
 
 test('the panel gets the issue decisions and the open conflicts whose decision is still active', async () => {
   const stored = { a: active('s1'), b: { issueId: 's1', status: 'superseded' }, c: active('s1') };
-  const data = await panel(stored, [
-    { decisionId: 'a', status: 'open' },
-    { decisionId: 'b', status: 'open' },
-    { decisionId: 'c', status: 'dismissed' },
-    { decisionId: 'gone', status: 'open' },
-  ]);
+  const data = await panel(stored, [{ decisionId: 'a' }, { decisionId: 'b' }, { decisionId: 'c' }, { decisionId: 'gone' }], ['c']);
   assert.deepEqual(data, { decisions: ['own'], conflicts: [stored.a] });
 });
 

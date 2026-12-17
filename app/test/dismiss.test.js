@@ -1,0 +1,42 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { dismissConflict } from '../src/domain/dismiss.js';
+
+const fakes = () => {
+  const rows = new Map([['d1', { decisionId: 'd1' }], ['d2', { decisionId: 'd2' }]]);
+  const added = [];
+  const stored = { d1: { projectId: 'p1' }, d2: { projectId: 'p1' }, other: { projectId: 'p2' } };
+  return {
+    rows,
+    added,
+    decisions: { get: async (id) => stored[id] },
+    conflicts: { remove: async (issueId, decisionId) => void rows.delete(decisionId) },
+    dismissals: { add: async (record) => void added.push(record) },
+  };
+};
+const click = (over = {}) => ({ issueId: '2', projectId: 'p1', decisionId: 'd1', accountId: 'person', ...over });
+
+test('Not a conflict stores who and when and removes only that conflict', async () => {
+  const f = fakes();
+  await dismissConflict(click(), f);
+  const [{ dismissedAt, ...record }] = f.added;
+  assert.deepEqual(record, { issueId: '2', decisionId: 'd1', dismissedBy: 'person' });
+  assert.ok(dismissedAt);
+  assert.deepEqual([...f.rows.keys()], ['d2']);
+});
+
+test('a click on a conflict the issue has just stopped having is still kept', async () => {
+  const f = fakes();
+  f.rows.clear();
+  await dismissConflict(click(), f);
+  assert.equal(f.added.length, 1);
+});
+
+test('nothing is stored without a person, or for a decision that is not of this project', async () => {
+  for (const over of [{ accountId: undefined }, { decisionId: undefined }, { decisionId: 5 }, { decisionId: 'other' }, { decisionId: 'gone' }]) {
+    const f = fakes();
+    await dismissConflict(click(over), f);
+    assert.equal(f.added.length, 0, JSON.stringify(over));
+    assert.equal(f.rows.size, 2);
+  }
+});
