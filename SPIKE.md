@@ -25,3 +25,19 @@ Status: works on development and production. "Rovo turned off" not tried (deferr
 - O-4: `/forge/<appId>` works. `/forge/v1/{appId}` answered 404 to an unauthenticated request.
 - O-5: the invocation carries the caller's account id (`context.principal`); presence checked, value not compared. Payload context keys: `cloudId`, `moduleKey`, `userAccess`.
 - Production (2.0.0): same steps with `-e production`; the tool appears as `<action-key>` with no suffix and returns the same invocation fields. Tools have to be enabled again for the production installation.
+
+## 3. Issue-updated trigger (#7)
+
+Status: done, on development. Scopes: `read:jira-work`, `write:jira-work` (new scopes made a new major version: `forge deploy --approve MAJOR_VERSION_RULE`, then `forge install --upgrade`).
+
+Delay from `issue.fields.updated` to the function running, five edits of the summary in the Jira UI:
+
+| Try | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| ms | 2449 | 805 | 792 | 773 | 749 |
+
+- The first try was the slowest (likely a cold start, not checked).
+- Loop: the function added a label. The trigger with `ignoreSelf: true` did not receive that change; a second trigger without it did, once, with `selfGenerated: true`. No further events: adding a label that is already there changes nothing.
+- `selfGenerated` is now in the Forge events reference.
+- The payload says which fields changed: `changelog.items[].field` (`summary`, `labels`).
+- The expression filter `event.issue.key == 'DESIGN-1'` let that issue through; that it blocks other issues was not tested.

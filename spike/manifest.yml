@@ -1,4 +1,18 @@
 modules:
+  trigger:
+    - key: dhook-updated
+      function: on-update
+      events:
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+        expression: event.issue.key == 'DESIGN-1'
+    - key: dhook-observe
+      function: observe
+      events:
+        - avi:jira:updated:issue
+      filter:
+        expression: event.issue.key == 'DESIGN-1'
   rovo:mcp:
     - key: dhook-mcp
       name: Decision Hook spike MCP
@@ -27,6 +41,10 @@ modules:
       title: Decision Hook spike
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   function:
+    - key: on-update
+      handler: trigger.onUpdate
+    - key: observe
+      handler: trigger.observe
     - key: echo
       handler: mcp.echo
     - key: resolver
@@ -34,6 +52,10 @@ modules:
 resources:
   - key: main
     path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
 app:
   rovo:
     tag: dhook
