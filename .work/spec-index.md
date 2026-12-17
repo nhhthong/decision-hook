@@ -68,7 +68,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 
 ## Epics
 - e0-risk-spike (#4): R10.1, R10.2, R10.3, R10.4, R10.5, R10.6, R10.7, R10.8. cut; R10.8 waits on O-3. #5 hello-world panel on dev site. #6 MCP tool works on production. #7 update trigger measured. #8 Jira and Confluence share data. #9 Forge LLM answers through a tool. #10 Graph query works, recommends dropping F8, F9.
-- core-m2 (#21): R11.1, R1.1, R1.2, R1.3, R2.1, R2.2, R2.3, R2.4, R4.4. cut.
+- core-m2 (#21): R11.1, R1.1, R1.2, R1.3, R2.1, R2.2, R2.3, R2.4, R4.4. cut. #22 comment capture shows on the issue panel.
 
 ## Open points
 - ✅ O-1: D-15.
@@ -103,9 +103,9 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | Component | First needed by | Status |
 |---|---|---|
 | Forge CLI and dev site | R10.1 | ready |
-| Forge app, Jira issue panel | R10.1 | built in spike/ (#5) |
+| Forge app, Jira issue panel | R10.1 | built in spike/ (#5) and app/ (#22) |
 | rovo:mcp tool, production environment | R10.2 | built in spike/ (#6); admin enables tools per installation |
-| Jira issue events trigger | R10.3 | built in spike/ (#7) |
+| Jira issue events trigger | R10.3 | built in spike/ (#7); comment trigger in app/ (#22) |
 | Forge LLM | R10.4 | built in spike/ (#9) |
 | Teamwork Graph API | R10.5 | tried in spike/ (#10) |
 | Confluence module, custom entities | R10.6 | built in spike/ (#8) |
