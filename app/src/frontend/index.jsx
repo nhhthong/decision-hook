@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Heading, Lozenge, Stack, Text, User } from '@forge/react';
+import ForgeReconciler, { Heading, Lozenge, SectionMessage, Stack, Text, User } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
 const Decision = ({ decision }) => (
@@ -16,16 +16,28 @@ const Decision = ({ decision }) => (
 );
 
 const App = () => {
-  const [decisions, setDecisions] = useState(null);
+  const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    invoke('list').then(setDecisions, () => setFailed(true));
+    invoke('list').then(setData, () => setFailed(true));
   }, []);
   if (failed) return <Text>Could not load decisions. Reload the page to try again.</Text>;
-  if (!decisions) return <Text>Loading...</Text>;
-  if (decisions.length === 0) return <Text>No decisions yet. Start a comment with "Decision:" to record one.</Text>;
+  if (!data) return <Text>Loading...</Text>;
+  const { decisions, conflicts } = data;
+  if (decisions.length === 0 && conflicts.length === 0) {
+    return <Text>No decisions yet. Start a comment with "Decision:" to record one.</Text>;
+  }
   return (
     <Stack space="space.200">
+      {conflicts.length > 0 && (
+        <SectionMessage appearance="warning" title="Possible conflict">
+          <Stack space="space.200">
+            {conflicts.map((d) => (
+              <Decision key={d.commentId} decision={d} />
+            ))}
+          </Stack>
+        </SectionMessage>
+      )}
       {decisions.map((d) => (
         <Decision key={d.commentId} decision={d} />
       ))}

@@ -8,6 +8,13 @@ modules:
       title: Decision Hook
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   trigger:
+    - key: issue-check
+      function: on-issue
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
     - key: decision-comment
       function: on-comment
       events:
@@ -19,6 +26,8 @@ modules:
       handler: index.handler
     - key: on-comment
       handler: index.onComment
+    - key: on-issue
+      handler: index.onIssue
 resources:
   - key: main
     path: src/frontend/index.jsx
@@ -58,6 +67,31 @@ app:
             type: any
           components:
             type: any
+        indexes:
+          - name: by-issue
+            partition:
+              - issueId
+            range:
+              - createdAt
+          - name: by-project
+            partition:
+              - projectId
+            range:
+              - createdAt
+      - name: conflict
+        attributes:
+          issueId:
+            type: string
+          issueKey:
+            type: string
+          projectId:
+            type: string
+          decisionId:
+            type: string
+          status:
+            type: string
+          createdAt:
+            type: string
         indexes:
           - name: by-issue
             partition:

@@ -1,0 +1,14 @@
+import { kvs } from '@forge/kvs';
+
+const conflicts = () => kvs.entity('conflict');
+const key = (issueId, decisionId) => `${issueId}-${decisionId}`;
+
+export const conflictStore = {
+  set: (row) => conflicts().set(key(row.issueId, row.decisionId), row),
+  remove: (issueId, decisionId) => conflicts().delete(key(issueId, decisionId)),
+  listForIssue: async (issueId) => {
+    // shortcut: first 100 rows of one issue; only dismissals can push it past three.
+    const { results } = await conflicts().query().index('by-issue', { partition: [issueId] }).limit(100).getMany();
+    return results.map((r) => r.value);
+  },
+};
