@@ -40,6 +40,14 @@ modules:
       render: native
       title: Decision Hook spike
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  confluence:globalPage:
+    - key: dhook-records
+      resource: confluence
+      resolver:
+        function: resolver
+      render: native
+      title: Decision Hook spike
+      route: decision-hook-spike
   function:
     - key: on-update
       handler: trigger.onUpdate
@@ -52,11 +60,29 @@ modules:
 resources:
   - key: main
     path: src/frontend/index.jsx
+  - key: confluence
+    path: src/frontend/confluence.jsx
 permissions:
   scopes:
     - read:jira-work
     - write:jira-work
+    - storage:app
 app:
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  storage:
+    entities:
+      - name: dh-record
+        attributes:
+          issueKey:
+            type: string
+          savedAt:
+            type: string
+        indexes:
+          - issueKey
   rovo:
     tag: dhook
     description: Records team decisions and flags work that goes against them
