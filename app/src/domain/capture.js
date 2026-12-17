@@ -1,11 +1,12 @@
 import { parseDecision } from './decision.js';
+import { commentVisible } from './visible.js';
 
 // Stores the decision a Jira comment states. `jira` returns null for what the app cannot read.
 export const captureComment = async ({ selfGenerated, issue: { id: issueId }, comment: { id: commentId } }, { jira, store }) => {
   if (selfGenerated) return;
   const comment = await jira.getComment(issueId, commentId);
   // D-6: nothing is captured from a restricted comment, an internal note or a secured issue.
-  if (!comment || comment.visibility || comment.jsdPublic === false) return;
+  if (!commentVisible(comment)) return;
   const decision = parseDecision(comment.body);
   if (!decision) return;
   const issue = await jira.getIssue(issueId);
@@ -32,5 +33,15 @@ export const captureComment = async ({ selfGenerated, issue: { id: issueId }, co
     components: issue.fields.components.map((c) => c.name),
     status: existing?.status ?? 'active',
     ...(existing?.supersededBy && { supersededBy: existing.supersededBy }),
+    ...(existing?.commentDeleted && { commentDeleted: true }),
   });
+};
+
+// D-5: deleting a comment keeps the decision; marking it lets read-time checks distinguish deleted from restricted.
+export const markCommentDeleted = async (event, { store }) => {
+  const commentId = event?.comment?.id;
+  if (!commentId) return;
+  const existing = await store.get(commentId);
+  if (!existing) return;
+  await store.set(commentId, { ...existing, commentDeleted: true });
 };

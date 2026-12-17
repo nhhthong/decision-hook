@@ -23,6 +23,7 @@ const fakes = ({ rows = [decision('10'), decision('11')], issues = {}, project =
     jira: {
       getProject: async () => project,
       getIssue: async (id) => (id in issues ? issues[id] : source()),
+      getComment: async () => ({}),
     },
   };
 };
