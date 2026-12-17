@@ -28,3 +28,4 @@ D-14 | 2026-12-17 | decision | E0,#6,O-6 | The "MCP with Rovo turned off" check 
 - N-4 | 2026-12-17 | note | #29,open | a comment restricted after capture stays on the panel; see issue #29.
 - N-5 | 2026-12-17 | note | #24,gotcha | jira:issuePanel does not appear on a fresh issue: a person adds it with the Apps button.
 - N-6 | 2026-12-17 | note | #24,gotcha | a new index on an entity with rows is listed ACTIVE by the CLI some minutes before the runtime can query it (INDEX_IN_CREATION_STATE).
+- D-19 | decision | #25 | "Not a conflict" is stored for any active or past decision of the issue's project, shown or not, by anyone who can view the issue; the first person and time are kept. Why: a click from a stale panel must not be lost.

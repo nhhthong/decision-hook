@@ -88,6 +88,7 @@ app:
             type: string
           decisionId:
             type: string
+          # No longer written. A deployed attribute cannot be removed.
           status:
             type: string
           createdAt:
@@ -98,6 +99,22 @@ app:
               - issueId
             range:
               - createdAt
+      - name: dismissal
+        attributes:
+          issueId:
+            type: string
+          decisionId:
+            type: string
+          dismissedBy:
+            type: string
+          dismissedAt:
+            type: string
+        indexes:
+          - name: by-issue
+            partition:
+              - issueId
+            range:
+              - dismissedAt
   rovo:
     tag: decision
     description: Records team decisions and flags work that goes against them

@@ -11,13 +11,14 @@ const decision = (over = {}) => ({
   commentId: 'd1', issueId: '1', status: 'active', createdAt: '2026-12-17T10:00:00.000+0700',
   text: 'Store all data in PostgreSQL', reason: 'One database to run', labels: [], components: [], ...over,
 });
-const fakes = ({ found = jiraIssue(), active = [decision()] } = {}) => {
+const fakes = ({ found = jiraIssue(), active = [decision()], dismissed = [] } = {}) => {
   const rows = new Map();
   const asked = [];
   return {
     rows,
     asked,
     jira: { getIssueText: async () => found },
+    dismissals: { listForIssue: async () => dismissed.map((decisionId) => ({ decisionId })) },
     decisions: { listForProject: async (id) => (asked.push(id), active) },
     conflicts: {
       listForIssue: async (issueId) => [...rows.values()].filter((r) => r.issueId === issueId),
@@ -38,7 +39,7 @@ test('a new issue gets an open conflict against a decision of its project', asyn
   await checkIssue(created, f);
   assert.deepEqual(f.asked, ['p1']);
   const [{ createdAt, ...row }] = [...f.rows.values()];
-  assert.deepEqual(row, { issueId: '2', issueKey: 'DESIGN-2', projectId: 'p1', decisionId: 'd1', status: 'open' });
+  assert.deepEqual(row, { issueId: '2', issueKey: 'DESIGN-2', projectId: 'p1', decisionId: 'd1' });
   assert.ok(createdAt);
 });
 
@@ -85,15 +86,10 @@ test('the same event again keeps the row, and a row that no longer matches is re
   assert.equal(f.rows.size, 0);
 });
 
-test('a dismissed pair is never reopened or removed', async () => {
-  const f = fakes();
-  const dismissed = { issueId: '2', decisionId: 'd1', status: 'dismissed' };
-  f.rows.set('d1', dismissed);
+test('a dismissed pair is not reopened, and other decisions still conflict', async () => {
+  const f = fakes({ active: [decision(), decision({ commentId: 'd2' })], dismissed: ['d1'] });
   await checkIssue(updated('summary'), f);
-  assert.equal(f.rows.get('d1'), dismissed);
-  f.jira.getIssueText = async () => jiraIssue({ summary: 'Change the logo' });
-  await checkIssue(updated('summary'), f);
-  assert.equal(f.rows.get('d1'), dismissed);
+  assert.deepEqual([...f.rows.keys()], ['d2']);
 });
 
 test('a mentioned person is not a topic of the issue', async () => {
