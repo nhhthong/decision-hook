@@ -36,9 +36,9 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | R5.1 | spec F5, get_decisions_for | ✅ |
 | R5.2 | spec F5, check_against_decisions | ✅ |
 | R5.3 | spec F5, record_decision | ✅ |
-| R5.4 | spec F5 + E6, skill.md and Claude Code connection guide | ⚠️ O-4 |
+| R5.4 | spec F5 + E6, skill.md and Claude Code connection guide | ✅ |
 | R5.5 | milestone M1, four-step MCP success test and fallback | ✅ |
-| R5.6 | spec E6, tools run as app identity | ⚠️ O-5 |
+| R5.6 | spec E6, tools run as app identity | ✅ |
 | R6.1 | spec F6, create and delete dh-demo data, rerunnable | ✅ |
 | R7.1 | spec F7, LLM judges top 3 candidates, switch and fallback | ✅ |
 | R7.2 | spec F7, llm module main-llm, model claude | ✅ |
@@ -73,8 +73,8 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - ⚠️ O-1: keep the Teamwork Graph layer (F8)? Owed by the user, after the spike, since 2026-12-15. Needed before R8.1.
 - ⚠️ O-2: keep Confluence (F9)? Owed by the user, after the spike, since 2026-12-15. Needed before R9.1.
 - ⚠️ O-3: spec E0 tests an install on a second site; rule forbids creating an install link and milestone puts that test in M5. Which holds? Owed by the user since 2026-12-17. Needed before R10.8.
-- ⚠️ O-4: which MCP endpoint path works, `/forge/<appId>` or `/forge/v1/{appId}`? Owed by the agent (spike) since 2026-12-15. Needed before R5.4.
-- ⚠️ O-5: does an MCP invocation carry the caller's accountId (D-2)? Owed by the agent (spike) since 2026-12-17. Needed before R5.6.
+- ✅ O-4: D-12.
+- ✅ O-5: D-13.
 - ⚠️ O-6: does MCP need Rovo enabled on the site? Owed by the agent (spike) since 2026-12-15. Needed before R12.4.
 - ⚠️ O-7: is the Devpost registration done? Owed by the user since 2026-12-15. Needed before R12.8.
 - ⚠️ O-8: does the developer console warn that a payment method is needed before 2027-01-01? Owed by the user since 2026-12-17. Needed before R12.12.
@@ -91,6 +91,8 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - D-9: only a person supersedes.
 - D-10: keyword matching is English only.
 - D-11: in E0, development deploys run without asking; production asks each time.
+- D-12: MCP endpoint is `/forge/<appId>`.
+- D-13: MCP calls carry the caller account id, so D-2 permission check is possible.
 
 ## Infrastructure
 | Component | First needed by | Status |

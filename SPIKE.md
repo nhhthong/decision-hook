@@ -15,3 +15,12 @@ Findings:
 - `forge create` requires a Developer Space; only the account owner can create one.
 - CLI 14.2.0 rejects the template's own `nodejs26.x` runtime and `app.rovo` ("app should NOT have additional property 'rovo'"); `--no-verify` does not skip it. CLI 16.2.0 accepts both.
 - CLI 16.2.0 needs Node `^22.23.4 || ^24.22.1 || >=26.12.1` and keeps the login in a file, so it does not see a 14.2.0 login: `forge login` has to be run again. Run it as `npx -y -p node@24 -p @forge/cli@16.2.0 -c 'forge <command>'`.
+
+## 2. MCP tool (#6)
+
+Status: works on development; production and "Rovo turned off" not tried.
+
+- `forge deploy -e development` with a `rovo:mcp` module, then an admin enables tools: Atlassian Administration > Apps > Sites > site > Connected apps > app details > Tools > "Enable tools" (one switch per app).
+- `claude mcp add --transport http <name> https://mcp.atlassian.com/forge/<appId>`, then `/mcp` for OAuth. The tool appears as `<action-key>_development`.
+- O-4: `/forge/<appId>` works. `/forge/v1/{appId}` answered 404 to an unauthenticated request.
+- O-5: the invocation carries the caller's account id (`context.principal`); presence checked, value not compared. Payload context keys: `cloudId`, `moduleKey`, `userAccess`.

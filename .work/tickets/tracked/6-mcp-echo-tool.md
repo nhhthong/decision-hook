@@ -23,4 +23,5 @@
 Tier: check (throwaway spike code). Proof: Claude Code calls the echo tool and receives the message back.
 
 ## Result
+Development: Claude Code called dhook-echo and got the message back; hasAccountId true; endpoint /forge/<appId> (D-12, D-13). Open: production, Rovo turned off.
 ASK: development or production first -> development, then production once it works (user, 2026-12-17; asks again before production).

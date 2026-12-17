@@ -4,4 +4,4 @@ The MCP tools run with `asApp()` because `asUser()` from a third-party client ca
 
 ## Consequences
 
-The spike must show that an MCP invocation carries the caller's `accountId`. If it does not, stop and ask: the choice is then between exposing project decisions to any connected user and relying on `asUser()`.
+The spike (#6, development) showed that an MCP invocation carries the caller's account id in `context.principal`, so the permission check is possible.
