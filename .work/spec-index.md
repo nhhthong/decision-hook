@@ -42,8 +42,8 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | R6.1 | spec F6, create and delete dh-demo data, rerunnable | ✅ |
 | R7.1 | spec F7, LLM judges top 3 candidates, switch and fallback | ✅ |
 | R7.2 | spec F7, llm module main-llm, model claude | ✅ |
-| R8.1 | spec F8, Teamwork Graph context layer | ⚠️ O-1 |
-| R9.1 | spec F9, capture and show decisions in Confluence | ⚠️ O-2 |
+| R8.1 | spec F8, Teamwork Graph context layer (conditions: D-15) | ✅ |
+| R9.1 | spec F9, capture and show decisions in Confluence (dropped: D-16) | ✅ |
 | R10.1 | rule 1, hello-world with issue panel and app.rovo | ✅ |
 | R10.2 | rule 2, one rovo:mcp tool on production | ✅ |
 | R10.3 | rule 3, update trigger delay, loop, changed fields | ✅ |
@@ -70,8 +70,8 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - e0-risk-spike (#4): R10.1, R10.2, R10.3, R10.4, R10.5, R10.6, R10.7, R10.8. cut; R10.8 waits on O-3. #5 hello-world panel on dev site. #6 MCP tool works on production. #7 update trigger measured. #8 Jira and Confluence share data. #9 Forge LLM answers through a tool. #10 Graph query works, recommends dropping F8, F9.
 
 ## Open points
-- ⚠️ O-1: keep the Teamwork Graph layer (F8)? Owed by the user, after the spike, since 2026-12-15. Needed before R8.1.
-- ⚠️ O-2: keep Confluence (F9)? Owed by the user, after the spike, since 2026-12-15. Needed before R9.1.
+- ✅ O-1: D-15.
+- ✅ O-2: D-16.
 - ⚠️ O-3: spec E0 tests an install on a second site; rule forbids creating an install link and milestone puts that test in M5. Which holds? Owed by the user since 2026-12-17. Needed before R10.8.
 - ✅ O-4: D-12.
 - ✅ O-5: D-13.
@@ -93,6 +93,8 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - D-11: in E0, development deploys run without asking; production asks each time.
 - D-12: MCP endpoint is `/forge/<appId>`.
 - D-13: MCP calls carry the caller account id, so D-2 permission check is possible.
+- D-15: keep F8 in the issue panel only, built last; real data by 2026-12-19, else remove its scopes before the link.
+- D-16: drop F9 (Confluence), including Confluence capture in F1.
 
 ## Infrastructure
 | Component | First needed by | Status |
@@ -108,6 +110,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | Second Atlassian site | R12.3 | not started; user prepares it |
 
 ## Out of scope
+- Confluence: F9 and the optional capture in F1 (D-16).
 - Licensing and Marketplace listing (spec §2.4, rule "Rules").
 - "Sharing within organization" distribution (spec §2.4).
 - Calling Rovo from the backend (spec §2.4).
