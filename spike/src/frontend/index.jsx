@@ -3,16 +3,13 @@ import ForgeReconciler, { Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
 const App = () => {
-  const [data, setData] = useState(null);
+  const [text, setText] = useState('Loading...');
   useEffect(() => {
-    invoke('getText', { example: 'my-invoke-variable' }).then(setData);
+    invoke('save')
+      .then((r) => setText(r ? `Saved from ${r.issueKey} at ${r.savedAt}` : 'No record yet'))
+      .catch((e) => setText(`Error: ${e.message}`));
   }, []);
-  return (
-    <>
-      <Text>Hello world!</Text>
-      <Text>{data ? data : 'Loading...'}</Text>
-    </>
-  );
+  return <Text>{text}</Text>;
 };
 
 ForgeReconciler.render(

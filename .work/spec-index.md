@@ -67,7 +67,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | R12.12 | milestone M4 + "Trước 1/1/2027", payment method and billing warning | ⚠️ O-8 |
 
 ## Epics
-- e0-risk-spike (#4): R10.1, R10.2, R10.3, R10.4, R10.5, R10.6, R10.7, R10.8. cut; R10.8 waits on O-3. #5 hello-world panel on dev site. #6 MCP tool works on production. #7 update trigger measured.
+- e0-risk-spike (#4): R10.1, R10.2, R10.3, R10.4, R10.5, R10.6, R10.7, R10.8. cut; R10.8 waits on O-3. #5 hello-world panel on dev site. #6 MCP tool works on production. #7 update trigger measured. #8 Jira and Confluence share data.
 
 ## Open points
 - ⚠️ O-1: keep the Teamwork Graph layer (F8)? Owed by the user, after the spike, since 2026-12-15. Needed before R8.1.
@@ -103,7 +103,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | Jira issue events trigger | R10.3 | built in spike/ (#7) |
 | Forge LLM | R10.4 | not started; user adds a payment method |
 | Teamwork Graph API | R10.5 | not started |
-| Confluence module, custom entities | R10.6 | not started |
+| Confluence module, custom entities | R10.6 | built in spike/ (#8) |
 | Rovo agent and actions | R4.1 | not started |
 | Second Atlassian site | R12.3 | not started; user prepares it |
 
