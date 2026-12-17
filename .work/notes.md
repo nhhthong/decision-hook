@@ -1,1 +1,11 @@
 # Notes (format: see workflow.md)
+D-1 | 2026-12-17 | decision | E3 | ASK: how is a conflict detected -> see docs/adr/0001-two-stage-conflict-detection.md.
+D-2 | 2026-12-17 | decision | E6 | ASK: which identity do MCP tools use -> see docs/adr/0002-mcp-runs-as-app-within-one-project.md.
+D-3 | 2026-12-17 | decision | E1 | ASK: how far does a decision reach -> one project: matches how teams work and bounds permissions. Rejected: site-wide, per epic.
+D-4 | 2026-12-17 | decision | E2 | ASK: what does a Decision: comment hold -> text after the prefix on the first line is the decision, the rest is the reason. Rejected: required Reason: field, LLM extraction.
+D-5 | 2026-12-17 | decision | E2 | ASK: what happens on comment edit or delete -> an edit updates the same decision (keyed by comment id; the event fires on create and edit); delete keeps the decision. Rejected: new decision per edit, delete with the comment.
+D-6 | 2026-12-17 | decision | E2 | ASK: capture from hidden content -> no: do not request restricted-comment scopes, and skip issues that have a security level. Rejected: capture and filter on display.
+D-7 | 2026-12-17 | decision | E3 | ASK: when is an issue checked -> on create, and on change of summary, description, labels or components; never against a decision taken from that same issue. Rejected: check on every update.
+D-8 | 2026-12-17 | decision | E3 | ASK: what does Not a conflict do -> permanently hides that decision and issue pair. Rejected: tuning rules from feedback, reopening on edit.
+D-9 | 2026-12-17 | decision | E2,E6 | ASK: who can supersede -> only a person in the UI; record_decision from MCP adds an active decision marked with its source and cannot supersede. Rejected: proposed status with approval, automatic supersede.
+D-10 | 2026-12-17 | decision | E3 | ASK: which language does keyword matching cover -> English only (submission is in English). Rejected: multilingual tokenizing.
