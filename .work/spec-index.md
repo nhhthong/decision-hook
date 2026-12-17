@@ -68,7 +68,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 
 ## Epics
 - e0-risk-spike (#4): R10.1, R10.2, R10.3, R10.4, R10.5, R10.6, R10.7, R10.8. cut; R10.8 waits on O-3. #5 hello-world panel on dev site. #6 MCP tool works on production. #7 update trigger measured. #8 Jira and Confluence share data. #9 Forge LLM answers through a tool. #10 Graph query works, recommends dropping F8, F9.
-- core-m2 (#21): R11.1, R1.1, R1.2, R1.3, R2.1, R2.2, R2.3, R2.4, R4.4. cut. #22 comment capture shows on the issue panel. #24 possible conflicts. #25 Not a conflict. #23 Rovo agent lists decisions.
+- core-m2 (#21): R11.1, R1.1, R1.2, R1.3, R2.1, R2.2, R2.3, R2.4, R4.4. cut. #22 comment capture shows on the issue panel. #24 possible conflicts. #25 Not a conflict. #23 Rovo agent lists decisions. Not done: #26 Record decision button (started, not committed), #27 Supersede. Open bug: #29.
 
 ## Open points
 - ✅ O-1: D-15.
@@ -76,9 +76,10 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - ⚠️ O-3: spec E0 tests an install on a second site; rule forbids creating an install link and milestone puts that test in M5. Which holds? Owed by the user since 2026-12-17. Needed before R10.8.
 - ✅ O-4: D-12.
 - ✅ O-5: D-13.
-- ⚠️ O-6: does MCP need Rovo enabled on the site? Owed by the agent (spike) since 2026-12-15. Needed before R12.4.
+- ⚠️ O-6: does MCP need Rovo enabled on the site? Owed by the agent (spike) since 2026-12-15; the check moved to M5 (D-14). Needed before R12.4.
 - ⚠️ O-7: is the Devpost registration done? Owed by the user since 2026-12-15. Needed before R12.8.
 - ⚠️ O-8: does the developer console warn that a payment method is needed before 2027-01-01? Owed by the user since 2026-12-17. Needed before R12.12.
+- ⚠️ O-9: keep the panel as `jira:issuePanel`, which a person adds with the Apps button (N-5), or move to `jira:issueContext`, which the docs say shows by itself (not tried)? Owed by the user since 2026-12-17. Needed before R2.2 is shown to judges.
 
 ## Decisions
 - D-1: rules pick candidates, Forge LLM judges. ADR: docs/adr/0001-two-stage-conflict-detection.md
@@ -94,10 +95,14 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - D-11: in E0, development deploys run without asking; production asks each time.
 - D-12: MCP endpoint is `/forge/<appId>`.
 - D-13: MCP calls carry the caller account id, so D-2 permission check is possible.
+- D-14: the MCP check with Rovo turned off moves to M5.
 - D-15: keep F8 in the issue panel only, built last; real data by 2026-12-19, else remove its scopes before the link.
 - D-16: drop F9 (Confluence), including Confluence capture in F1.
 - D-17: new Forge app "decision-hook" in app/.
 - D-18: in M2, development deploys run without asking.
+- D-19: "Not a conflict" is kept for any decision of the project; anyone who can view the issue may click.
+- D-20: the Rovo action reads Jira as the person asking.
+- D-21: the panel form needs the right to comment (#26, not merged).
 
 ## Infrastructure
 | Component | First needed by | Status |

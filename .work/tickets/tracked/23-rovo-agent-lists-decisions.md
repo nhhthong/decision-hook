@@ -4,11 +4,11 @@
 **Parent:** core-m2
 **Requirements:** R4.4
 **Blocked by:** 22 (done)
-**Status:** in-review
+**Status:** done
 **New infrastructure:** rovo:agent and action modules
 **Files:** app/
 **Proof:** In Rovo Chat on the dev site the agent returns the decision recorded by T-1
-**Step:** deliver
+**Step:** close
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/23
 **Base:** 4cb98da
 **Baseline:** green (`node --test`, 43 pass)
