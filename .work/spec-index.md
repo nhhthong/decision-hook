@@ -68,6 +68,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 
 ## Epics
 - e0-risk-spike (#4): R10.1, R10.2, R10.3, R10.4, R10.5, R10.6, R10.7, R10.8. cut; R10.8 waits on O-3. #5 hello-world panel on dev site. #6 MCP tool works on production. #7 update trigger measured. #8 Jira and Confluence share data. #9 Forge LLM answers through a tool. #10 Graph query works, recommends dropping F8, F9.
+- core-m2 (#21): R11.1, R1.1, R1.2, R1.3, R2.1, R2.2, R2.3, R2.4, R4.4. cut.
 
 ## Open points
 - ✅ O-1: D-15.
@@ -95,6 +96,8 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - D-13: MCP calls carry the caller account id, so D-2 permission check is possible.
 - D-15: keep F8 in the issue panel only, built last; real data by 2026-12-19, else remove its scopes before the link.
 - D-16: drop F9 (Confluence), including Confluence capture in F1.
+- D-17: new Forge app "decision-hook" in app/.
+- D-18: in M2, development deploys run without asking.
 
 ## Infrastructure
 | Component | First needed by | Status |
