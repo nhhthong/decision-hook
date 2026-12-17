@@ -1,0 +1,27 @@
+modules:
+  jira:issuePanel:
+    - key: decision-hook-spike-hello-world-issue-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Decision Hook spike
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+app:
+  rovo:
+    tag: dhook
+    description: Records team decisions and flags work that goes against them
+    keywords:
+      - decisions
+      - conflicts
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/d36de0db-23ec-4eac-a3de-5e3d724501e8

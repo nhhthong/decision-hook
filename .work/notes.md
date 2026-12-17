@@ -10,3 +10,4 @@ D-8 | 2026-12-17 | decision | E3 | ASK: what does Not a conflict do -> permanent
 D-9 | 2026-12-17 | decision | E2,E6 | ASK: who can supersede -> only a person in the UI; record_decision from MCP adds an active decision marked with its source and cannot supersede. Rejected: proposed status with approval, automatic supersede.
 D-10 | 2026-12-17 | decision | E3 | ASK: which language does keyword matching cover -> English only (submission is in English). Rejected: multilingual tokenizing.
 D-11 | 2026-12-17 | decision | E0 | Deploys in E0: the user approved the plan that lets the agent deploy to development without asking; production deploys still ask each time. Rejected: ask for every deploy.
+N-1 | 2026-12-17 | note | #5,gotcha | Forge CLI 14.2.0 rejects app.rovo and nodejs26.x. Use npx -y -p node@24 -p @forge/cli@16.2.0 -c 'forge <cmd>'.
