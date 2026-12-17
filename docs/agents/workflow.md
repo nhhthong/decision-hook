@@ -6,7 +6,7 @@ The settings skills read before they commit, open a PR or record a note. What ea
 - **Storage**: `in-repo`
 - **Delivery**: `pr`
 - **Commit messages**: title `{epic} - #{ticket} {short description}` (e.g. `E2 - #12 add Record decision button`). Body in Vietnamese: short, one bullet per change, no detailed logic, followed by a `Cách dùng:` section. Commits with no ticket: `chore: {short description}`.
-- **Always pause**: deleting data, a migration on a shared database, a force-push, a deploy, a message to a customer.
+- **Always pause**: deleting data, a migration on a shared database, a force-push, a deploy (except a development deploy during E0, D-11), a message to a customer.
 - **Models**: `explore: sonnet; review: sonnet; adversary: opus, sonnet; design: opus, sonnet; implement: inherit`
 
 Delivery `pr`:

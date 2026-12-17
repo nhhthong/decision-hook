@@ -66,6 +66,9 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | R12.11 | milestone M0, Devpost registration | ⚠️ O-7 |
 | R12.12 | milestone M4 + "Trước 1/1/2027", payment method and billing warning | ⚠️ O-8 |
 
+## Epics
+- e0-risk-spike (#4): R10.1, R10.2, R10.3, R10.4, R10.5, R10.6, R10.7, R10.8. cut; R10.8 waits on O-3.
+
 ## Open points
 - ⚠️ O-1: keep the Teamwork Graph layer (F8)? Owed by the user, after the spike, since 2026-12-15. Needed before R8.1.
 - ⚠️ O-2: keep Confluence (F9)? Owed by the user, after the spike, since 2026-12-15. Needed before R9.1.
@@ -87,6 +90,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - D-8: "Not a conflict" hides that pair permanently.
 - D-9: only a person supersedes.
 - D-10: keyword matching is English only.
+- D-11: in E0, development deploys run without asking; production asks each time.
 
 ## Infrastructure
 | Component | First needed by | Status |
