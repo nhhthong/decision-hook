@@ -95,6 +95,8 @@ app:
             type: string
           status:
             type: string
+          supersededBy:
+            type: string
           labels:
             type: any
           components:

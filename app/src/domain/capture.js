@@ -31,5 +31,6 @@ export const captureComment = async ({ selfGenerated, issue: { id: issueId }, co
     labels: issue.fields.labels,
     components: issue.fields.components.map((c) => c.name),
     status: existing?.status ?? 'active',
+    ...(existing?.supersededBy && { supersededBy: existing.supersededBy }),
   });
 };

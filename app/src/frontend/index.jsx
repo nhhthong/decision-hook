@@ -15,44 +15,58 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
-const Decision = ({ decision }) => (
-  <Stack space="space.050">
-    <Heading size="small">{decision.text}</Heading>
-    <Lozenge appearance={decision.status === 'active' ? 'success' : 'neutral'}>{decision.status}</Lozenge>
-    {decision.reason && <Text>{decision.reason}</Text>}
-    <Text>
-      Decided by <User accountId={decision.authorId} /> on {decision.createdAt.slice(0, 10)} in {decision.issueKey}
-    </Text>
-    {decision.labels.length > 0 && <Text>Labels: {decision.labels.join(', ')}</Text>}
-    {decision.components.length > 0 && <Text>Components: {decision.components.join(', ')}</Text>}
-  </Stack>
-);
+const Decision = ({ decision, supersededByText, onSupersede }) => {
+  const [superseding, setSuperseding] = useState(false);
+  return (
+    <Stack space="space.050">
+      <Heading size="small">{decision.text}</Heading>
+      <Lozenge appearance={decision.status === 'active' ? 'success' : 'neutral'}>{decision.status}</Lozenge>
+      {decision.status === 'superseded' && decision.supersededBy && (
+        <Text>Superseded by: {supersededByText || decision.supersededBy}</Text>
+      )}
+      {decision.reason && <Text>{decision.reason}</Text>}
+      <Text>
+        Decided by <User accountId={decision.authorId} /> on {decision.createdAt.slice(0, 10)} in {decision.issueKey}
+      </Text>
+      {decision.labels.length > 0 && <Text>Labels: {decision.labels.join(', ')}</Text>}
+      {decision.components.length > 0 && <Text>Components: {decision.components.join(', ')}</Text>}
+      {onSupersede && decision.status === 'active' && !superseding && (
+        <Stack alignInline="start">
+          <Button onClick={() => setSuperseding(true)}>Supersede</Button>
+        </Stack>
+      )}
+      {superseding && (
+        <DecisionForm
+          submitLabel="Supersede"
+          oldText={decision.text}
+          onCancel={() => setSuperseding(false)}
+          onSubmit={(payload) =>
+            invoke('supersede', { oldDecisionId: decision.commentId, ...payload }).then((res) => {
+              if (!res) return false;
+              onSupersede(res);
+              setSuperseding(false);
+              return true;
+            })
+          }
+        />
+      )}
+    </Stack>
+  );
+};
 
-const RecordForm = ({ onSaved }) => {
-  const [open, setOpen] = useState(false);
+const DecisionForm = ({ submitLabel, oldText, onSubmit, onCancel }) => {
   const [text, setText] = useState('');
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
-  if (!open) {
-    return (
-      <Stack alignInline="start">
-        <Button onClick={() => setOpen(true)}>Record decision</Button>
-      </Stack>
-    );
-  }
-
-  const cancel = () => {
-    setOpen(false);
-    setText('');
-    setReason('');
-    setError(null);
-  };
-
   const submit = () => {
     const trimmed = text.trim();
     const trimmedReason = reason.trim();
+    if (oldText && trimmed === oldText) {
+      setError('New decision must differ from the one it replaces.');
+      return;
+    }
     if (trimmed.length > 500) {
       setError('Decision must be 500 characters or fewer.');
       return;
@@ -63,19 +77,16 @@ const RecordForm = ({ onSaved }) => {
     }
     setSaving(true);
     setError(null);
-    invoke('record', { text, reason }).then(
-      (saved) => {
+    onSubmit({ text, reason }).then(
+      (ok) => {
         setSaving(false);
-        if (!saved) {
-          setError('Could not record decision. Check that you can comment and the issue has no security level.');
-          return;
+        if (!ok) {
+          setError('Could not save decision. Check that you can comment and the issue has no security level.');
         }
-        onSaved(saved);
-        cancel();
       },
       () => {
         setSaving(false);
-        setError('Could not record decision. Please try again.');
+        setError('Could not save decision. Please try again.');
       },
     );
   };
@@ -99,13 +110,38 @@ const RecordForm = ({ onSaved }) => {
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <ButtonGroup>
         <Button appearance="primary" isDisabled={saving || !text.trim()} onClick={submit}>
-          Save
+          {submitLabel}
         </Button>
-        <Button isDisabled={saving} onClick={cancel}>
+        <Button isDisabled={saving} onClick={onCancel}>
           Cancel
         </Button>
       </ButtonGroup>
     </Stack>
+  );
+};
+
+const RecordForm = ({ onSaved }) => {
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return (
+      <Stack alignInline="start">
+        <Button onClick={() => setOpen(true)}>Record decision</Button>
+      </Stack>
+    );
+  }
+  return (
+    <DecisionForm
+      submitLabel="Save"
+      onCancel={() => setOpen(false)}
+      onSubmit={(payload) =>
+        invoke('record', payload).then((saved) => {
+          if (!saved) return false;
+          onSaved(saved);
+          setOpen(false);
+          return true;
+        })
+      }
+    />
   );
 };
 
@@ -129,6 +165,16 @@ const App = () => {
       ...shown,
       decisions: [saved, ...shown.decisions.filter((d) => d.commentId !== saved.commentId)],
     }));
+  const onSuperseded = ({ replaced, created }) =>
+    setData((shown) => ({
+      decisions: [
+        created,
+        ...shown.decisions
+          .filter((d) => d.commentId !== created.commentId)
+          .map((d) => (d.commentId === replaced.commentId ? replaced : d)),
+      ],
+      conflicts: shown.conflicts.filter((d) => d.commentId !== replaced.commentId),
+    }));
   return (
     <Stack space="space.200">
       <RecordForm onSaved={onSaved} />
@@ -148,7 +194,12 @@ const App = () => {
         </SectionMessage>
       )}
       {decisions.map((d) => (
-        <Decision key={d.commentId} decision={d} />
+        <Decision
+          key={d.commentId}
+          decision={d}
+          supersededByText={decisions.find((x) => x.commentId === d.supersededBy)?.text}
+          onSupersede={onSuperseded}
+        />
       ))}
     </Stack>
   );
