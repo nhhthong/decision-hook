@@ -9,3 +9,4 @@ D-7 | 2026-12-17 | decision | E3 | ASK: when is an issue checked -> on create, a
 D-8 | 2026-12-17 | decision | E3 | ASK: what does Not a conflict do -> permanently hides that decision and issue pair. Rejected: tuning rules from feedback, reopening on edit.
 D-9 | 2026-12-17 | decision | E2,E6 | ASK: who can supersede -> only a person in the UI; record_decision from MCP adds an active decision marked with its source and cannot supersede. Rejected: proposed status with approval, automatic supersede.
 D-10 | 2026-12-17 | decision | E3 | ASK: which language does keyword matching cover -> English only (submission is in English). Rejected: multilingual tokenizing.
+D-11 | 2026-12-17 | decision | E0 | Deploys in E0: the user approved the plan that lets the agent deploy to development without asking; production deploys still ask each time. Rejected: ask for every deploy.
