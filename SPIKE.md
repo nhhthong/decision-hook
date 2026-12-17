@@ -2,7 +2,7 @@
 
 ## 1. Hello-world (#5)
 
-Status: done. Deployed (2.1.0) with `app.rovo` and `nodejs26.x`, installed; the panel renders on a dev-site issue (frontend text and resolver reply).
+Status: done. Deployed (2.1.0) with `app.rovo` and `nodejs26.x`, installed; the panel renders on a dev-site issue (frontend text and resolver reply). The 2.1.0 deploy took 42 s.
 
 | Step | Command | Result | Time |
 |---|---|---|---|
@@ -22,15 +22,20 @@ Status: works on development and production. "Rovo turned off" not tried (deferr
 
 - `forge deploy -e development` with a `rovo:mcp` module, then an admin enables tools: Atlassian Administration > Apps > Sites > site > Connected apps > app details > Tools > "Enable tools" (one switch per app).
 - `claude mcp add --transport http <name> https://mcp.atlassian.com/forge/<appId>`, then `/mcp` for OAuth. The tool appears as `<action-key>_development`.
-- O-4: `/forge/<appId>` works. `/forge/v1/{appId}` answered 404 to an unauthenticated request.
-- O-5: the invocation carries the caller's account id (`context.principal`); presence checked, value not compared. Payload context keys: `cloudId`, `moduleKey`, `userAccess`.
+- O-4: `/forge/<appId>` works (401 before sign-in). `/forge/v1/{appId}` answered 404, and `claude mcp list` reports "Failed to connect — MCP endpoint not found".
+- O-5: the invocation carries the caller's account id (`context.principal`); presence checked, value not compared. Output of `dhook-echo` with message `decision-hook spike 6` (no account id in `context` itself, so it came from `principal`):
+
+```json
+{"message":"decision-hook spike 6","payloadKeys":["message","context"],"payloadContextKeys":["cloudId","moduleKey","userAccess"],"contextKeys":["principal","installContext","installation","workspaceId"],"hasAccountId":true}
+```
+
 - Production (2.0.0): same steps with `-e production`; the tool appears as `<action-key>` with no suffix and returns the same invocation fields. Tools have to be enabled again for the production installation.
 
 ## 3. Issue-updated trigger (#7)
 
 Status: done, on development. Scopes: `read:jira-work`, `write:jira-work` (new scopes made a new major version: `forge deploy --approve MAJOR_VERSION_RULE`, then `forge install --upgrade`).
 
-Delay from `issue.fields.updated` to the function running, five edits of the summary in the Jira UI:
+Delay from `issue.fields.updated` to the function running, five edits of the summary in the Jira UI, as logged by the trigger with `ignoreSelf: true`:
 
 | Try | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
@@ -38,7 +43,8 @@ Delay from `issue.fields.updated` to the function running, five edits of the sum
 
 - The first try was the slowest (likely a cold start, not checked).
 - Loop: the function added a label. The trigger with `ignoreSelf: true` did not receive that change; a second trigger without it did, once, with `selfGenerated: true`. No further events: adding a label that is already there changes nothing.
-- `selfGenerated` is now in the Forge events reference.
+- `selfGenerated` was `false` for the edits made by a person. It is now in the Forge events reference.
+- Event payload keys: `issue`, `customFields`, `changelog`, `associatedUsers`, `skippedCustomFieldIds`, `atlassianId`, `customFieldsStatus`, `jiraEventTypeName`, `eventType`, `selfGenerated`, `permissions`, `timestamp`, `context`.
 - The payload says which fields changed: `changelog.items[].field` (`summary`, `labels`).
 - The expression filter `event.issue.key == 'DESIGN-1'` let that issue through; that it blocks other issues was not tested.
 
@@ -48,5 +54,5 @@ Status: works on development.
 
 - One app, `app.compatibility`: Jira `required: true`, Confluence `required: false`. Install in Jira first, then `forge install -p confluence` connects Confluence under the same installation ID.
 - A custom entity (`app.storage.entities`, scope `storage:app`, `@forge/kvs`) written by the Jira issue panel was read by a `confluence:globalPage`: both showed `DESIGN-1 at 2026-12-17T06:43:46.250Z`.
-- A custom entity needs no index to read by key; the one declared index was `ACTIVE` when checked right after deploy.
+- The record is read by key. The one declared index was `ACTIVE` when checked right after deploy; an entity without an index was not tried.
 - Whether an install link lets an admin skip Confluence was not tested.
