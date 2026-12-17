@@ -1,5 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Heading, Lozenge, SectionMessage, Stack, Text, User } from '@forge/react';
+import ForgeReconciler, {
+  Button,
+  ButtonGroup,
+  ErrorMessage,
+  Heading,
+  Label,
+  Lozenge,
+  SectionMessage,
+  Stack,
+  Text,
+  TextArea,
+  Textfield,
+  User,
+} from '@forge/react';
 import { invoke } from '@forge/bridge';
 
 const Decision = ({ decision }) => (
@@ -14,6 +27,87 @@ const Decision = ({ decision }) => (
     {decision.components.length > 0 && <Text>Components: {decision.components.join(', ')}</Text>}
   </Stack>
 );
+
+const RecordForm = ({ onSaved }) => {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [reason, setReason] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+
+  if (!open) {
+    return (
+      <Stack alignInline="start">
+        <Button onClick={() => setOpen(true)}>Record decision</Button>
+      </Stack>
+    );
+  }
+
+  const cancel = () => {
+    setOpen(false);
+    setText('');
+    setReason('');
+    setError(null);
+  };
+
+  const submit = () => {
+    const trimmed = text.trim();
+    const trimmedReason = reason.trim();
+    if (trimmed.length > 500) {
+      setError('Decision must be 500 characters or fewer.');
+      return;
+    }
+    if (trimmedReason.length > 2000) {
+      setError('Reason must be 2000 characters or fewer.');
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    invoke('record', { text, reason }).then(
+      (saved) => {
+        setSaving(false);
+        if (!saved) {
+          setError('Could not record decision. Check that you can comment and the issue has no security level.');
+          return;
+        }
+        onSaved(saved);
+        cancel();
+      },
+      () => {
+        setSaving(false);
+        setError('Could not record decision. Please try again.');
+      },
+    );
+  };
+
+  return (
+    <Stack space="space.100">
+      <Label labelFor="decision-text">Decision</Label>
+      <Textfield
+        id="decision-text"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="What was decided?"
+      />
+      <Label labelFor="decision-reason">Reason (optional)</Label>
+      <TextArea
+        id="decision-reason"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        placeholder="Why?"
+      />
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      <ButtonGroup>
+        <Button appearance="primary" isDisabled={saving || !text.trim()} onClick={submit}>
+          Save
+        </Button>
+        <Button isDisabled={saving} onClick={cancel}>
+          Cancel
+        </Button>
+      </ButtonGroup>
+    </Stack>
+  );
+};
 
 const App = () => {
   const [data, setData] = useState(null);
@@ -30,11 +124,17 @@ const App = () => {
       () => setData((shown) => ({ ...shown, conflicts: shown.conflicts.filter((d) => d.commentId !== decisionId) })),
       () => setFailed(true),
     );
-  if (decisions.length === 0 && conflicts.length === 0) {
-    return <Text>No decisions yet. Start a comment with "Decision:" to record one.</Text>;
-  }
+  const onSaved = (saved) =>
+    setData((shown) => ({
+      ...shown,
+      decisions: [saved, ...shown.decisions.filter((d) => d.commentId !== saved.commentId)],
+    }));
   return (
     <Stack space="space.200">
+      <RecordForm onSaved={onSaved} />
+      {decisions.length === 0 && conflicts.length === 0 && (
+        <Text>No decisions yet. Use Record decision or start a comment with "Decision:".</Text>
+      )}
       {conflicts.length > 0 && (
         <SectionMessage appearance="warning" title="Possible conflict">
           <Stack space="space.200">
