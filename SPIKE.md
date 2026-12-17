@@ -41,3 +41,12 @@ Delay from `issue.fields.updated` to the function running, five edits of the sum
 - `selfGenerated` is now in the Forge events reference.
 - The payload says which fields changed: `changelog.items[].field` (`summary`, `labels`).
 - The expression filter `event.issue.key == 'DESIGN-1'` let that issue through; that it blocks other issues was not tested.
+
+## 4. Jira and Confluence sharing data (#8)
+
+Status: works on development.
+
+- One app, `app.compatibility`: Jira `required: true`, Confluence `required: false`. Install in Jira first, then `forge install -p confluence` connects Confluence under the same installation ID.
+- A custom entity (`app.storage.entities`, scope `storage:app`, `@forge/kvs`) written by the Jira issue panel was read by a `confluence:globalPage`: both showed `DESIGN-1 at 2026-12-17T06:43:46.250Z`.
+- A custom entity needs no index to read by key; the one declared index was `ACTIVE` when checked right after deploy.
+- Whether an install link lets an admin skip Confluence was not tested.
