@@ -13,3 +13,4 @@ D-11 | 2026-12-17 | decision | E0 | Deploys in E0: the user approved the plan th
 N-1 | 2026-12-17 | note | #5,gotcha | Forge CLI 14.2.0 rejects app.rovo and nodejs26.x. Use npx -y -p node@24 -p @forge/cli@16.2.0 -c 'forge <cmd>'.
 D-12 | 2026-12-17 | decision | E0,#6,R5.4 | MCP endpoint is https://mcp.atlassian.com/forge/<appId>: it works from Claude Code (development). Rejected: /forge/v1/{appId}, 404.
 D-13 | 2026-12-17 | decision | E0,#6,R5.6 | An MCP invocation carries the caller account id in context.principal, so tools run as app and check that account can browse the project (ADR 0002). Rejected: asUser().
+D-14 | 2026-12-17 | decision | E0,#6,O-6 | The "MCP with Rovo turned off" check moves to M5: it changes site settings and the Rovo agent needs Rovo now. Rejected: turn Rovo off during the spike.

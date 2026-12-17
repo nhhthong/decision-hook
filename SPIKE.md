@@ -18,9 +18,10 @@ Findings:
 
 ## 2. MCP tool (#6)
 
-Status: works on development; production and "Rovo turned off" not tried.
+Status: works on development and production. "Rovo turned off" not tried (deferred to M5, D-14).
 
 - `forge deploy -e development` with a `rovo:mcp` module, then an admin enables tools: Atlassian Administration > Apps > Sites > site > Connected apps > app details > Tools > "Enable tools" (one switch per app).
 - `claude mcp add --transport http <name> https://mcp.atlassian.com/forge/<appId>`, then `/mcp` for OAuth. The tool appears as `<action-key>_development`.
 - O-4: `/forge/<appId>` works. `/forge/v1/{appId}` answered 404 to an unauthenticated request.
 - O-5: the invocation carries the caller's account id (`context.principal`); presence checked, value not compared. Payload context keys: `cloudId`, `moduleKey`, `userAccess`.
+- Production (2.0.0): same steps with `-e production`; the tool appears as `<action-key>` with no suffix and returns the same invocation fields. Tools have to be enabled again for the production installation.
