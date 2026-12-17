@@ -3,11 +3,11 @@ import { createHash } from 'node:crypto';
 const MAX_TEXT = 500;
 const MAX_REASON = 2000;
 
-const keyFor = (issueId, text) =>
-  `form:${issueId}:${createHash('sha256').update(text).digest('hex').slice(0, 16)}`;
+const keyFor = (issueId, seed) =>
+  `form:${issueId}:${createHash('sha256').update(seed).digest('hex').slice(0, 16)}`;
 
-// Stores a decision submitted from the issue panel form.
-export const recordDecision = async ({ issueId, accountId, text, reason }, { jira, user, store }) => {
+// Validates input, checks D-21 / D-6, and builds a decision object without writing it.
+export const prepareDecision = async ({ issueId, accountId, text, reason, keySeed }, { jira, user, store }) => {
   if (!accountId || typeof text !== 'string') return null;
   if (reason != null && typeof reason !== 'string') return null;
   const trimmed = text.trim();
@@ -19,10 +19,10 @@ export const recordDecision = async ({ issueId, accountId, text, reason }, { jir
   const issue = await jira.getIssue(issueId);
   // D-6: nothing is recorded on a secured or unreadable issue.
   if (!issue || issue.fields.security) return null;
-  const commentId = keyFor(issueId, trimmed);
+  const commentId = keyFor(issueId, keySeed ?? trimmed);
   const existing = await store.get(commentId);
   const now = new Date().toISOString();
-  const decision = {
+  return {
     commentId,
     issueId: issue.id,
     issueKey: issue.key,
@@ -36,6 +36,12 @@ export const recordDecision = async ({ issueId, accountId, text, reason }, { jir
     components: issue.fields.components.map((c) => c.name),
     status: existing?.status ?? 'active',
   };
-  await store.set(commentId, decision);
+};
+
+// Stores a decision submitted from the issue panel form.
+export const recordDecision = async (input, deps) => {
+  const decision = await prepareDecision(input, deps);
+  if (!decision) return null;
+  await deps.store.set(decision.commentId, decision);
   return decision;
 };

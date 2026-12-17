@@ -2,6 +2,7 @@ import Resolver from '@forge/resolver';
 import { dismissConflict } from '../domain/dismiss.js';
 import { panelData } from '../domain/panel.js';
 import { recordDecision } from '../domain/record.js';
+import { supersedeDecision } from '../domain/supersede.js';
 import { jira, jiraAsUser } from '../handlers/jira.js';
 import { conflictStore } from '../store/conflicts.js';
 import { decisionStore } from '../store/decisions.js';
@@ -32,6 +33,20 @@ resolver.define('record', ({ payload, context }) =>
       reason: payload?.reason,
     },
     { jira, user: jiraAsUser, store: decisionStore },
+  ),
+);
+
+resolver.define('supersede', ({ payload, context }) =>
+  supersedeDecision(
+    {
+      issueId: context.extension.issue.id,
+      projectId: context.extension.project.id,
+      accountId: context.accountId,
+      oldDecisionId: payload?.oldDecisionId,
+      text: payload?.text,
+      reason: payload?.reason,
+    },
+    { jira, user: jiraAsUser, decisions: decisionStore },
   ),
 );
 
