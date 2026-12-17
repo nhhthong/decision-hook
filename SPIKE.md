@@ -56,3 +56,14 @@ Status: works on development.
 - A custom entity (`app.storage.entities`, scope `storage:app`, `@forge/kvs`) written by the Jira issue panel was read by a `confluence:globalPage`: both showed `DESIGN-1 at 2026-12-17T06:43:46.250Z`.
 - The record is read by key. The one declared index was `ACTIVE` when checked right after deploy; an entity without an index was not tried.
 - Whether an install link lets an admin skip Confluence was not tested.
+
+## 5. Forge LLM (#9)
+
+Status: works on development. `llm` module (`main-llm`, model `claude`), `@forge/llm` called from a UI Kit resolver. The module made a new major version (`forge deploy --approve MAJOR_VERSION_RULE`); `forge install --upgrade` needed no new consent step.
+
+One run, from the "Run LLM check" button on the Confluence page:
+
+- `list()`: active `claude-haiku-4-5-20251001`, `claude-haiku-5-5`, `claude-sonnet-4-6`, `claude-sonnet-5`, `claude-sonnet-5-5`, `claude-opus-4-6`, `claude-opus-4-7`, `claude-opus-4-8`, `claude-opus-5`, `claude-opus-5-5`; deprecated `claude-sonnet-4-5-20250929`.
+- `chat()` on `claude-haiku-4-5-20251001` with `tool_choice` naming the tool: 1137 ms (1186 ms with `list()`), 699 input and 86 output tokens, no error.
+- `finish_reason` was `tool_use`. `message.tool_calls[0].function.arguments` is a JSON string: `{"conflict":true,"reason":"..."}`.
+- The spike took the first active Haiku in the list, so `claude-haiku-5-5` was not tried. Latency and verdict quality come from a single call.

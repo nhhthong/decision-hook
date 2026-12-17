@@ -1,5 +1,6 @@
 import { kvs } from '@forge/kvs';
 import Resolver from '@forge/resolver';
+import { llmCheck } from '../llm';
 
 const resolver = new Resolver();
 const records = () => kvs.entity('dh-record');
@@ -12,5 +13,7 @@ resolver.define('save', async ({ context }) => {
 });
 
 resolver.define('read', async () => (await records().get('latest')) ?? null);
+
+resolver.define('llm', llmCheck);
 
 export const handler = resolver.getDefinitions();
