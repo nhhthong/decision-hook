@@ -1,0 +1,77 @@
+modules:
+  jira:issuePanel:
+    - key: decision-hook-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Decision Hook
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  trigger:
+    - key: decision-comment
+      function: on-comment
+      events:
+        - avi:jira:commented:issue
+      filter:
+        ignoreSelf: true
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: on-comment
+      handler: index.onComment
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - storage:app
+app:
+  compatibility:
+    jira:
+      required: true
+  storage:
+    entities:
+      - name: decision
+        attributes:
+          commentId:
+            type: string
+          issueId:
+            type: string
+          issueKey:
+            type: string
+          projectId:
+            type: string
+          text:
+            type: string
+          reason:
+            type: string
+          authorId:
+            type: string
+          createdAt:
+            type: string
+          updatedAt:
+            type: string
+          status:
+            type: string
+          labels:
+            type: any
+          components:
+            type: any
+        indexes:
+          - name: by-issue
+            partition:
+              - issueId
+            range:
+              - createdAt
+  rovo:
+    tag: decision
+    description: Records team decisions and flags work that goes against them
+    keywords:
+      - decisions
+      - conflicts
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/0dcd08c0-3615-4179-ab9b-2a5dc1cbad37
