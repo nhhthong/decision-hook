@@ -1,0 +1,42 @@
+import { sourceVisible } from './visible.js';
+
+const PROJECT_KEY = /^\w{1,100}$/;
+const LIMIT = 20;
+const MAX_READS = 60;
+
+// The Rovo action. projectKey comes from the model, so jira here reads as the person asking.
+export const listDecisions = async ({ projectKey }, { decisions, jira }) => {
+  if (typeof projectKey !== 'string' || !PROJECT_KEY.test(projectKey)) return 'Ask for the key of a Jira project.';
+  // Jira keys are upper case; people do not always type them so.
+  const project = await jira.getProject(projectKey.toUpperCase());
+  if (!project) return 'There is no project with that key that this person can browse.';
+
+  const newest = (await decisions.listForProject(project.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const found = [];
+  let failed = false;
+  // One source that cannot be checked is left out; it must not cost the whole answer.
+  const check = (d) =>
+    sourceVisible(d, project.id, jira).catch((error) => {
+      console.warn(`Source not checked: ${error.message}`);
+      failed = true;
+      return false;
+    });
+  // shortcut: one Jira read per decision, newest first, at most sixty; search by topic when a project has more.
+  for (let start = 0; start < Math.min(newest.length, MAX_READS) && found.length <= LIMIT; start += LIMIT) {
+    const batch = newest.slice(start, start + LIMIT);
+    const visible = await Promise.all(batch.map(check));
+    found.push(...batch.filter((_, i) => visible[i]));
+  }
+  return {
+    project: project.key,
+    decisions: found.slice(0, LIMIT).map((d) => ({
+      decision: d.text,
+      reason: d.reason ?? '',
+      status: d.status,
+      issue: d.issueKey,
+      date: d.createdAt.slice(0, 10),
+    })),
+    // A flag, not a count: a count would tell how many decisions are hidden from this person.
+    incomplete: failed || found.length > LIMIT || newest.length > MAX_READS,
+  };
+};
