@@ -1,6 +1,6 @@
 # Decision Hook: spec index
 
-Sources: `spec.md` (spec), `milestone.md` (milestone), `rule.md` (rule), kept unchanged and held locally, not in git. Indexed on 2026-12-17.
+Sources: `docs/resources/spec.md` (spec), `docs/resources/milestone.md` (milestone), `docs/resources/rule.md` (rule), kept unchanged. Indexed on 2026-12-17.
 Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 
 ## Requirements
