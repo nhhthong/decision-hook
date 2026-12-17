@@ -21,6 +21,10 @@ modules:
         - avi:jira:commented:issue
       filter:
         ignoreSelf: true
+    - key: decision-comment-deleted
+      function: on-comment-deleted
+      events:
+        - avi:jira:deleted:comment
   rovo:agent:
     - key: decision-agent
       name: Decision Hook
@@ -58,6 +62,8 @@ modules:
       handler: index.handler
     - key: on-comment
       handler: index.onComment
+    - key: on-comment-deleted
+      handler: index.onCommentDeleted
     - key: on-issue
       handler: index.onIssue
 resources:
@@ -97,6 +103,8 @@ app:
             type: string
           supersededBy:
             type: string
+          commentDeleted:
+            type: boolean
           labels:
             type: any
           components:
