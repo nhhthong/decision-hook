@@ -1,12 +1,13 @@
 const BLOCKS = ['paragraph', 'heading', 'listItem', 'codeBlock', 'taskItem', 'decisionItem'];
 
 // Plain text of an Atlassian Document Format node.
-const plainText = (node) => {
+export const plainText = (node, skip = []) => {
+  if (skip.includes(node.type)) return ' ';
   if (node.type === 'text') return node.text;
   if (node.type === 'hardBreak') return '\n';
   if (node.type === 'date') return new Date(Number(node.attrs.timestamp)).toISOString().slice(0, 10);
   if (!node.content) return node.attrs?.text ?? node.attrs?.url ?? '';
-  const inner = node.content.map(plainText).join('');
+  const inner = node.content.map((child) => plainText(child, skip)).join('');
   return BLOCKS.includes(node.type) ? `${inner}\n` : inner;
 };
 

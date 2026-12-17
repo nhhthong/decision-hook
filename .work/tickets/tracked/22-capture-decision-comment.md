@@ -4,11 +4,11 @@
 **Parent:** core-m2
 **Requirements:** R11.1, R1.1, R1.3
 **Blocked by:** None (can start immediately)
-**Status:** in-review
+**Status:** done
 **New infrastructure:** Forge app decision-hook in app/, custom entity, comment trigger, node test runner
 **Files:** app/, .gitignore
 **Proof:** `node --test` in app/ exits 0; a `Decision:` comment on a dev-site issue shows on its issue panel
-**Step:** deliver
+**Step:** close
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/22
 **Base:** bfb3aa0
 **Baseline:** none: no code at Base
