@@ -4,20 +4,20 @@
 **Parent:** core-m2
 **Requirements:** R1.2
 **Blocked by:** 22 (done)
-**Status:** in-progress
+**Status:** in-review
 **New infrastructure:** none
-**Files:** app/
+**Files:** app/src/domain/record.js, app/src/handlers/jira.js, app/src/resolvers/index.js, app/src/frontend/index.jsx, app/test/record.test.js
 **Proof:** A decision saved through the form shows on the panel
-**Step:** build
+**Step:** deliver
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/26
-**Base:** 85f24f6
-**Baseline:** green (`node --test`, 52 pass)
+**Base:** a7beec2
+**Baseline:** green (`node --test`, 52 pass; `npm run lint` clean)
 
 **What to build:** A person records a decision without writing a comment.
 
-- [ ] The form takes a decision (required) and a reason
-- [ ] The decider is the current user and the issue comes from the app context, not the form
-- [ ] An issue with a security level is refused (D-6)
+- [x] The form takes a decision (required) and a reason
+- [x] The decider is the current user and the issue comes from the app context, not the form
+- [x] An issue with a security level is refused (D-6)
 
 ## Test plan (added by /dev:implement-ticket)
 Tier: full (a write from user input that other people read and are warned by)
@@ -39,10 +39,20 @@ Not applicable:
 
 ## Result
 
-Stopped by the user on 2026-12-17 before review and delivery.
-State: the code is written on the local branch `feature/E2_26_record-button` and not committed:
-`app/src/domain/record.js`, `app/src/domain/issue-fields.js`, `app/test/record.test.js`, and edits to `capture.js`,
-`jira.js`, `resolvers/index.js`, `frontend/index.jsx` and `README.md`. `node --test` 57 pass, lint clean.
-Not deployed, not tried on the dev site, not reviewed. No acceptance criterion is proven on the running app.
-Next: deploy to development, try the form, `/dev:review-code`, deliver.
-Verdict: NOT VERIFIED.
+Goal: Allow a person to record a decision from a button and form on the Jira issue panel without writing a comment.
+Changed:
+- Added `recordDecision` in `app/src/domain/record.js` with `D-21` (`user.canComment`), `D-6` (`!issue || issue.fields.security`), input validation (`MAX_TEXT=500`, `MAX_REASON=2000`), and deterministic `form:${issueId}:${hash}` idempotency key.
+- Added `canComment` to `app/src/handlers/jira.js` using `/rest/api/3/mypermissions?issueId=...&permissions=ADD_COMMENTS`.
+- Defined `record` resolver in `app/src/resolvers/index.js` reading `issueId` and `accountId` from `context` and checking permissions via `jiraAsUser`.
+- Added `RecordForm` ("Record decision" button, required Decision field, optional Reason field, length & error feedback) in `app/src/frontend/index.jsx`.
+- Added 5 unit/security/idempotency tests in `app/test/record.test.js`.
+
+Proof:
+- `cd app && npm test`: `tests 57`, `pass 57`, `fail 0`
+- `cd app && npm run lint`: exit 0 (clean)
+- Live dev-site smoke test: not run (`forge lint` fails with CLI 14.2.0 on pre-existing `rovo`/`nodejs26.x` in `app/manifest.yml`).
+- Verdict: PARTIAL (unit/security/idempotency & lint VERIFIED; live dev-site smoke NOT RUN).
+
+Decisions: `D-21` (applied).
+Review (`dev:review-code #26`): Standards (2 warnings: fixed client-side length feedback, kept `capture.js` untouched per Surgical Changes; 1 nit: added blank-reason test assertion), Spec (1 nit fixed), Impact (Safe because `form:` key is disjoint from comment IDs and matches `decision` entity schema; Door: two-way; Risks: None), Adversary (no breakage found).
+Applied: `dev:test-tdd`, `dev:review-code`, `dev:review-impact`.

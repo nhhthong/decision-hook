@@ -17,6 +17,8 @@ const client = (as) => {
     getIssue: (issueId) => read(route`/rest/api/3/issue/${issueId}?fields=project,labels,components,security`),
     getIssueText: (issueId) =>
       read(route`/rest/api/3/issue/${issueId}?fields=project,labels,components,security,summary,description`),
+    canComment: async (issueId) =>
+      Boolean((await read(route`/rest/api/3/mypermissions?issueId=${issueId}&permissions=ADD_COMMENTS`))?.permissions?.ADD_COMMENTS?.havePermission),
   };
 };
 

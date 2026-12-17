@@ -1,7 +1,8 @@
 import Resolver from '@forge/resolver';
 import { dismissConflict } from '../domain/dismiss.js';
 import { panelData } from '../domain/panel.js';
-import { jira } from '../handlers/jira.js';
+import { recordDecision } from '../domain/record.js';
+import { jira, jiraAsUser } from '../handlers/jira.js';
 import { conflictStore } from '../store/conflicts.js';
 import { decisionStore } from '../store/decisions.js';
 import { dismissalStore } from '../store/dismissals.js';
@@ -21,5 +22,17 @@ resolver.define('dismiss', async ({ payload, context }) => {
     stores,
   );
 });
+
+resolver.define('record', ({ payload, context }) =>
+  recordDecision(
+    {
+      issueId: context.extension.issue.id,
+      accountId: context.accountId,
+      text: payload?.text,
+      reason: payload?.reason,
+    },
+    { jira, user: jiraAsUser, store: decisionStore },
+  ),
+);
 
 export const handler = resolver.getDefinitions();
