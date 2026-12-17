@@ -14,8 +14,14 @@ resources:
   - key: main
     path: src/frontend/index.jsx
 app:
+  rovo:
+    tag: dhook
+    description: Records team decisions and flags work that goes against them
+    keywords:
+      - decisions
+      - conflicts
   runtime:
-    name: nodejs24.x
+    name: nodejs26.x
     memoryMB: 256
     architecture: arm64
   id: ari:cloud:ecosystem::app/d36de0db-23ec-4eac-a3de-5e3d724501e8
