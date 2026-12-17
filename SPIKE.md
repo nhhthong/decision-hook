@@ -67,3 +67,20 @@ One run, from the "Run LLM check" button on the Confluence page:
 - `chat()` on `claude-haiku-4-5-20251001` with `tool_choice` naming the tool: 1137 ms (1186 ms with `list()`), 699 input and 86 output tokens, no error.
 - `finish_reason` was `tool_use`. `message.tool_calls[0].function.arguments` is a JSON string: `{"conflict":true,"reason":"..."}`.
 - The spike took the first active Haiku in the list, so `claude-haiku-5-5` was not tried. Latency and verdict quality come from a single call.
+
+## 6. Teamwork Graph (#10)
+
+Status: the call works on development; no real data was read.
+
+- Scopes, one per object type: `read:graph:issue:jira`, `read:graph:pull-request:external`. New scopes made a new major version; `forge install --upgrade --confirm-scopes` granted them.
+- One click on "Run graph query" on `DESIGN-1`: `api.asUser().requestTeamworkGraph` from a UI Kit resolver, curated query `jiraWorkItemLinkedExternalPullRequests` plus `echo`. HTTP 200 in 241 ms, `echo` = `ok`, `edges: []`, no errors, no consent prompt.
+- The empty list does not say why: the issue may have no linked pull request, or the rows may be unreadable. The docs say a missing scope or permission returns empty results, not an error.
+- Org admin: unverified, the docs disagree. The [limitations page](https://developer.atlassian.com/platform/teamwork-graph/limitations-and-considerations/) says installing an app with Teamwork Graph scopes needs organization administrator permissions; the [scopes page](https://developer.atlassian.com/platform/teamwork-graph/scopes/) says the site admin grants the scope at install. An install by someone who is not an org admin was not tried, and the installing account's role was not recorded.
+- Also from the docs: Preview API; calls run as a user, not as the app; at most 25 rows per page.
+
+## Recommendation: F8 (Teamwork Graph) and F9 (Confluence)
+
+The user decides (O-1, O-2). Both recommendations rest on the findings above and on five days to the deadline.
+
+- **F8: drop.** Its usefulness is untested: one pull-request query on one issue returned an empty list, and people and pages were not queried. Installing may need an org admin (docs disagree, see above), which a judge may not be. The API is Preview and runs only as a user: the issue panel can call it, the update trigger and the MCP tool as built cannot. Cost of dropping: weaker fit with the contest theme, and no entry for the "Best apps with Teamwork Graph integration" prize.
+- **F9: drop from the first release.** Sharing data between Jira and Confluence works (#8), but capturing decisions from pages is extra work and scopes. A share link that covers both products makes the installer install on both (`docs/resources/spec.md`, not tried here). Adding it after the install link exists would need admin approval again.
