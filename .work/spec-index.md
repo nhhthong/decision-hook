@@ -1,0 +1,108 @@
+# Decision Hook: spec index
+
+Sources: `spec.md` (spec), `milestone.md` (milestone), `rule.md` (rule), kept unchanged and held locally, not in git. Indexed on 2026-12-17.
+Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
+
+## Requirements
+| ID | Where in the source | Status |
+|---|---|---|
+| R0.1 | spec §1.1, built on Forge with a listed Atlassian product | ✅ |
+| R0.2 | spec §1.1, app not published before 27/10/2026 | ✅ |
+| R0.3 | spec §1.1, English video, description, test steps | ✅ |
+| R0.4 | spec §1.4, five judging criteria and tie order | ✅ |
+| R0.5 | milestone header, internal and hard submission deadlines | ✅ |
+| R0.6 | spec §2.4, app.rovo metadata required | ✅ |
+| R0.7 | spec §2.4 + rule "Rules", no licensing or Marketplace review | ✅ |
+| R0.8 | spec §2.4, all scopes final before the install link | ✅ |
+| R0.9 | spec §2.4, submitted link comes from production | ✅ |
+| R0.10 | spec §2.4, function time limits | ✅ |
+| R0.11 | spec §2.4 risks, main flow works without Rovo | ✅ |
+| R0.12 | rule "Rules", no payment entry, ask before consent or admin steps | ✅ |
+| R0.13 | spec §1.1, no unlicensed music or brands in video | ✅ |
+| R0.14 | spec §2.4 "Môi trường" + milestone "Đã xong", dev site and CLI ready | ✅ |
+| R1.1 | spec F1, capture from Decision: comment | ✅ |
+| R1.2 | spec F1, "Record decision" button on issue | ✅ |
+| R1.3 | spec F1, stored fields and active/superseded | ✅ |
+| R2.1 | spec F2, rule check on issue create and update | ✅ |
+| R2.2 | spec F2, conflict shown on issue panel | ✅ |
+| R2.3 | spec F2, "Not a conflict" button | ✅ |
+| R2.4 | spec E3, ignore events the app caused | ✅ |
+| R3.1 | spec F3, project page: decisions, conflicts, history | ✅ |
+| R3.2 | milestone M4 E4, empty, error and loading states | ✅ |
+| R4.1 | spec F4, agent answers why | ✅ |
+| R4.2 | spec F4, agent lists related decisions | ✅ |
+| R4.3 | spec F4, record a decision in chat | ✅ |
+| R4.4 | milestone M2, deploy agent early for safety review | ✅ |
+| R5.1 | spec F5, get_decisions_for | ✅ |
+| R5.2 | spec F5, check_against_decisions | ✅ |
+| R5.3 | spec F5, record_decision | ✅ |
+| R5.4 | spec F5 + E6, skill.md and Claude Code connection guide | ⚠️ O-4 |
+| R5.5 | milestone M1, four-step MCP success test and fallback | ✅ |
+| R5.6 | spec E6, tools run as app identity | ⚠️ O-5 |
+| R6.1 | spec F6, create and delete dh-demo data, rerunnable | ✅ |
+| R7.1 | spec F7, LLM judges top 3 candidates, switch and fallback | ✅ |
+| R7.2 | spec F7, llm module main-llm, model claude | ✅ |
+| R8.1 | spec F8, Teamwork Graph context layer | ⚠️ O-1 |
+| R9.1 | spec F9, capture and show decisions in Confluence | ⚠️ O-2 |
+| R10.1 | rule 1, hello-world with issue panel and app.rovo | ✅ |
+| R10.2 | rule 2, one rovo:mcp tool on production | ✅ |
+| R10.3 | rule 3, update trigger delay, loop, changed fields | ✅ |
+| R10.4 | rule 4, Forge LLM list and chat | ✅ |
+| R10.5 | rule 5, one Teamwork Graph query, scopes and admin | ✅ |
+| R10.6 | rule 6, Jira + Confluence sharing custom entities | ✅ |
+| R10.7 | rule goal + milestone M1, SPIKE.md and keep/drop proposal | ✅ |
+| R10.8 | spec E0, install test on a second site during spike | ⚠️ O-3 |
+| R11.1 | spec E1, manifest, custom entities, permissions, environments | ✅ |
+| R12.1 | milestone M5, production deploy | ✅ |
+| R12.2 | milestone M5, one "Sharing" install link | ✅ |
+| R12.3 | milestone M5, outsider installs on second site and runs demo | ✅ |
+| R12.4 | milestone M6, English README | ⚠️ O-6 |
+| R12.5 | spec §1.1, feature description and technology explanation | ✅ |
+| R12.6 | milestone M6, MCP and Agents bonus write-ups | ✅ |
+| R12.7 | spec §2.4 demo script + milestone M6/M7, public video under 5 minutes | ✅ |
+| R12.8 | milestone M7, Devpost form, Software Teams category | ✅ |
+| R12.9 | milestone M7, check link and video signed out | ✅ |
+| R12.10 | milestone M7, freeze production until results | ✅ |
+| R12.11 | milestone M0, Devpost registration | ⚠️ O-7 |
+| R12.12 | milestone M4 + "Trước 1/1/2027", payment method and billing warning | ⚠️ O-8 |
+
+## Open points
+- ⚠️ O-1: keep the Teamwork Graph layer (F8)? Owed by the user, after the spike, since 2026-12-15. Needed before R8.1.
+- ⚠️ O-2: keep Confluence (F9)? Owed by the user, after the spike, since 2026-12-15. Needed before R9.1.
+- ⚠️ O-3: spec E0 tests an install on a second site; rule forbids creating an install link and milestone puts that test in M5. Which holds? Owed by the user since 2026-12-17. Needed before R10.8.
+- ⚠️ O-4: which MCP endpoint path works, `/forge/<appId>` or `/forge/v1/{appId}`? Owed by the agent (spike) since 2026-12-15. Needed before R5.4.
+- ⚠️ O-5: does an MCP invocation carry the caller's accountId (D-2)? Owed by the agent (spike) since 2026-12-17. Needed before R5.6.
+- ⚠️ O-6: does MCP need Rovo enabled on the site? Owed by the agent (spike) since 2026-12-15. Needed before R12.4.
+- ⚠️ O-7: is the Devpost registration done? Owed by the user since 2026-12-15. Needed before R12.8.
+- ⚠️ O-8: does the developer console warn that a payment method is needed before 2027-01-01? Owed by the user since 2026-12-17. Needed before R12.12.
+
+## Decisions
+- D-1: rules pick candidates, Forge LLM judges. ADR: docs/adr/0001-two-stage-conflict-detection.md
+- D-2: MCP runs as app, one project per call. ADR: docs/adr/0002-mcp-runs-as-app-within-one-project.md
+- D-3: a decision belongs to one project.
+- D-4: first line after `Decision:` is the decision, the rest the reason.
+- D-5: comment edit updates the decision, delete keeps it.
+- D-6: no capture from restricted comments or secured issues.
+- D-7: check on create and on summary, description, label, component changes.
+- D-8: "Not a conflict" hides that pair permanently.
+- D-9: only a person supersedes.
+- D-10: keyword matching is English only.
+
+## Infrastructure
+| Component | First needed by | Status |
+|---|---|---|
+| Forge CLI and dev site | R10.1 | ready |
+| Forge app, Jira issue panel | R10.1 | not started |
+| rovo:mcp tool, production environment | R10.2 | not started; user enables the tool and accepts OAuth |
+| Jira issue events trigger | R10.3 | not started |
+| Forge LLM | R10.4 | not started; user adds a payment method |
+| Teamwork Graph API | R10.5 | not started |
+| Confluence module, custom entities | R10.6 | not started |
+| Rovo agent and actions | R4.1 | not started |
+| Second Atlassian site | R12.3 | not started; user prepares it |
+
+## Out of scope
+- Licensing and Marketplace listing (spec §2.4, rule "Rules").
+- "Sharing within organization" distribution (spec §2.4).
+- Calling Rovo from the backend (spec §2.4).
+- Forge Remote Agents / A2A (spec §1.3).
