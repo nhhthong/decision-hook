@@ -4,11 +4,11 @@
 **Parent:** core-m2
 **Requirements:** R1.2
 **Blocked by:** 22 (done)
-**Status:** in-review
+**Status:** done
 **New infrastructure:** none
 **Files:** app/src/domain/record.js, app/src/handlers/jira.js, app/src/resolvers/index.js, app/src/frontend/index.jsx, app/test/record.test.js
 **Proof:** A decision saved through the form shows on the panel
-**Step:** deliver
+**Step:** close
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/26
 **Base:** a7beec2
 **Baseline:** green (`node --test`, 52 pass; `npm run lint` clean)
@@ -50,8 +50,9 @@ Changed:
 Proof:
 - `cd app && npm test`: `tests 57`, `pass 57`, `fail 0`
 - `cd app && npm run lint`: exit 0 (clean)
-- Live dev-site smoke test: not run (`forge lint` fails with CLI 14.2.0 on pre-existing `rovo`/`nodejs26.x` in `app/manifest.yml`).
-- Verdict: PARTIAL (unit/security/idempotency & lint VERIFIED; live dev-site smoke NOT RUN).
+- `forge lint` & `forge deploy -e development`: Deployed `2.14.0` to `development` (with Node `v24.24.0`, `@forge/cli` `16.2.0`).
+- Dev site (`https://one-atlas-hlkp.atlassian.net/jira/browse/DESIGN-8`): Clicked **Record decision**, saved `Use Redis for rate limiting` + reason `Sub-millisecond atomic counters`, verified `active` decision renders and persists after page reload.
+- Verdict: VERIFIED.
 
 Decisions: `D-21` (applied).
 Review (`dev:review-code #26`): Standards (2 warnings: fixed client-side length feedback, kept `capture.js` untouched per Surgical Changes; 1 nit: added blank-reason test assertion), Spec (1 nit fixed), Impact (Safe because `form:` key is disjoint from comment IDs and matches `decision` entity schema; Door: two-way; Risks: None), Adversary (no breakage found).

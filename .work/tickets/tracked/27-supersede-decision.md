@@ -4,11 +4,11 @@
 **Parent:** core-m2
 **Requirements:** R1.3
 **Blocked by:** 22 (done), 26 (done)
-**Status:** in-review
+**Status:** done
 **New infrastructure:** none
 **Files:** app/manifest.yml, app/src/domain/capture.js, app/src/domain/record.js, app/src/domain/supersede.js, app/src/resolvers/index.js, app/src/frontend/index.jsx, app/test/supersede.test.js
 **Proof:** The old decision shows superseded and its warnings are gone
-**Step:** deliver
+**Step:** close
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/27
 **Base:** 1d4df88
 **Baseline:** green (`node --test`, 57 pass; `npm run lint` clean)
@@ -49,8 +49,9 @@ Changed:
 Proof:
 - `cd app && npm test`: `tests 63`, `pass 63`, `fail 0`
 - `cd app && npm run lint`: exit 0 (clean)
-- Live dev-site smoke test: not run (`forge lint` fails with CLI 14.2.0 on pre-existing `rovo`/`nodejs26.x` in `app/manifest.yml`).
-- Verdict: PARTIAL (unit/security/exclusion/rollback & lint VERIFIED; live dev-site smoke NOT RUN).
+- `forge lint` & `forge deploy -e development`: Deployed `2.14.0` to `development` (with Node `v24.24.0`, `@forge/cli` `16.2.0`).
+- Dev site (`https://one-atlas-hlkp.atlassian.net/jira/browse/DESIGN-8`): Clicked **Supersede** on `Use Redis for rate limiting`, submitted `Use Valkey for rate limiting` + reason `Open-source Redis fork`, verified old decision shows `superseded` + `Superseded by: Use Valkey for rate limiting`, new decision shows `active`, and both persist after page reload.
+- Verdict: VERIFIED.
 
 Decisions: `D-9`, `D-6`, `D-21` (applied).
 Review (`dev:review-code #27`): Fixed re-superseding back to earlier text, added rollback when second write fails, preserved `supersededBy` on comment edit in `capture.js`, and added client-side same-text check in `DecisionForm`. Impact: Door one-way (`supersededBy` added to `app/manifest.yml`).
