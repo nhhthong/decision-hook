@@ -4,11 +4,11 @@
 **Parent:** core-m2
 **Requirements:** R2.3
 **Blocked by:** 24 (done)
-**Status:** in-review
+**Status:** done
 **New infrastructure:** dismissal entity
 **Files:** app/
 **Proof:** After "Not a conflict" the warning stays hidden when the issue is edited again
-**Step:** deliver
+**Step:** close
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/25
 **Base:** 812bd8a
 **Baseline:** green (`node --test`, 38 pass)
