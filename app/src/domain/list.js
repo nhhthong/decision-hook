@@ -36,15 +36,22 @@ export const listDecisions = async ({ projectKey }, { decisions, jira }) => {
   if (!project) return 'There is no project with that key that this person can browse.';
 
   const { items, incomplete } = await collectProjectDecisions(project.id, { decisions, jira });
+  const byId = new Map(items.map((x) => [x.commentId, x]));
   return {
     project: project.key,
-    decisions: items.map((d) => ({
-      decision: d.text,
-      reason: d.reason ?? '',
-      status: d.status,
-      issue: d.issueKey,
-      date: d.createdAt.slice(0, 10),
-    })),
+    decisions: items.map((d) => {
+      const replacement = d.supersededBy ? byId.get(d.supersededBy) : null;
+      return {
+        decision: d.text,
+        reason: d.reason ?? '',
+        status: d.status,
+        issue: d.issueKey,
+        date: d.createdAt.slice(0, 10),
+        ...(d.supersededBy && {
+          supersededBy: replacement ? `${replacement.text} (${replacement.issueKey})` : d.supersededBy,
+        }),
+      };
+    }),
     incomplete,
   };
 };
