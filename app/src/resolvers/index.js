@@ -1,4 +1,5 @@
 import Resolver from '@forge/resolver';
+import { deleteDemo, seedDemo } from '../domain/demo.js';
 import { dismissConflict } from '../domain/dismiss.js';
 import { projectOverview } from '../domain/overview.js';
 import { panelData } from '../domain/panel.js';
@@ -21,6 +22,12 @@ resolver.define('list', ({ context }) => panel(context));
 resolver.define('overview', ({ context }) =>
   projectOverview({ projectId: context.extension.project.id }, { ...stores, jira: jiraAsUser }),
 );
+
+// Demo data (R6.1): Jira is written as the person, so Jira checks what they may do.
+const demoInput = ({ extension, accountId }) => ({ projectId: extension.project.id, projectKey: extension.project.key, accountId });
+const demoStores = { ...stores, jira: jiraAsUser };
+resolver.define('seedDemo', ({ context }) => seedDemo(demoInput(context), demoStores));
+resolver.define('deleteDemo', ({ context }) => deleteDemo(demoInput(context), demoStores));
 
 resolver.define('dismiss', async ({ payload, context }) => {
   const { issue, project } = context.extension;
