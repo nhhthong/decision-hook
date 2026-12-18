@@ -32,3 +32,5 @@ D-19 | 2026-12-17 | decision | #25 | "Not a conflict" is stored for any active o
 D-20 | 2026-12-17 | decision | #23 | The Rovo action reads Jira with asUser(): project and every source issue. Rejected: asApp() plus a permission check for the principal, which repeats Jira's rules. MCP stays asApp (D-13): do not reuse this action for it.
 D-21 | 2026-12-17 | decision | #26,R1.2 | ASK: who may record from the panel form -> a person who may comment on the issue, the same right a Decision: comment needs. Rejected: anyone who can view the issue. In the #26 code only, not merged.
 D-21 | 2026-12-17 | decision | #26,R1.2 | ASK: who may record from the panel form -> a person who may comment on the issue, the same right a Decision: comment needs. Rejected: anyone who can view the issue. Merged and verified on dev site.
+N-7 | 2026-12-18 | note | #39,mcp,forge | Forge manifest function keys are capped at 23 characters (`mcp-get-decisions-for`).
+N-8 | 2026-12-18 | note | #40,mcp,forge | Forge action inputs only support boolean/integer/number/string, so labels and components use comma-separated strings in manifest.yml.

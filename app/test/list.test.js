@@ -128,5 +128,5 @@ test('a superseded decision does not leak a hidden replacement text or issue key
   });
   const result = await listDecisions({ projectKey: 'D' }, f);
   assert.equal(result.decisions.length, 1);
-  assert.equal(result.decisions[0].supersededBy, '11');
+  assert.equal(result.decisions[0].supersededBy, 'another decision');
 });

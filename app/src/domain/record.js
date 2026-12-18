@@ -1,8 +1,8 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 export const MAX_TEXT = 500;
 export const MAX_REASON = 2000;
-const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/i;
+export const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/i;
 
 const keyFor = (issueId, seed, prefix = 'form') =>
   `${prefix}:${issueId}:${createHash('sha256').update(seed).digest('hex').slice(0, 16)}`;
@@ -23,8 +23,11 @@ export const prepareDecision = async (
   const issue = await jira.getIssue(issueId);
   // D-6: nothing is recorded on a secured or unreadable issue.
   if (!issue || issue.fields.security) return null;
-  const commentId = keyFor(issueId, keySeed ?? trimmed, keyPrefix);
-  const existing = await store.get(commentId);
+  const baseId = keyFor(issueId, keySeed ?? trimmed, keyPrefix);
+  const existing = await store.get(baseId);
+  const superseded = existing?.status === 'superseded';
+  const commentId = superseded ? keyFor(issueId, randomUUID(), keyPrefix) : baseId;
+  const prev = superseded ? null : existing;
   const now = new Date().toISOString();
   return {
     commentId,
@@ -33,12 +36,12 @@ export const prepareDecision = async (
     projectId: issue.fields.project.id,
     text: trimmed,
     ...(trimmedReason && { reason: trimmedReason }),
-    authorId: existing?.authorId ?? accountId,
-    createdAt: existing?.createdAt ?? now,
+    authorId: prev?.authorId ?? accountId,
+    createdAt: prev?.createdAt ?? now,
     updatedAt: now,
-    labels: issue.fields.labels,
-    components: issue.fields.components.map((c) => c.name),
-    status: existing?.status ?? 'active',
+    labels: issue.fields.labels ?? [],
+    components: (issue.fields.components ?? []).map((c) => c.name),
+    status: prev?.status ?? 'active',
   };
 };
 

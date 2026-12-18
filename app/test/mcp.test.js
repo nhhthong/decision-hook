@@ -62,7 +62,7 @@ test('valid caller receives project decisions newest first, including superseded
         status: 'superseded',
         issue: 'D-10',
         date: '2026-12-10',
-        supersededBy: '11',
+        supersededBy: 'decision 11 (D-11)',
       },
     ],
     incomplete: false,

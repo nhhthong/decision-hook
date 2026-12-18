@@ -28,6 +28,23 @@ export const collectProjectDecisions = async (projectId, { decisions, jira }) =>
   };
 };
 
+export const formatDecisions = (items) => {
+  const byId = new Map(items.map((x) => [x.commentId, x]));
+  return items.map((d) => {
+    const replacement = d.supersededBy ? byId.get(d.supersededBy) : null;
+    return {
+      decision: d.text,
+      reason: d.reason ?? '',
+      status: d.status,
+      issue: d.issueKey,
+      date: d.createdAt.slice(0, 10),
+      ...(d.supersededBy && {
+        supersededBy: replacement ? `${replacement.text} (${replacement.issueKey})` : 'another decision',
+      }),
+    };
+  });
+};
+
 // The Rovo action. projectKey comes from the model, so jira here reads as the person asking.
 export const listDecisions = async ({ projectKey }, { decisions, jira }) => {
   if (typeof projectKey !== 'string' || !PROJECT_KEY.test(projectKey)) return 'Ask for the key of a Jira project.';
@@ -36,22 +53,9 @@ export const listDecisions = async ({ projectKey }, { decisions, jira }) => {
   if (!project) return 'There is no project with that key that this person can browse.';
 
   const { items, incomplete } = await collectProjectDecisions(project.id, { decisions, jira });
-  const byId = new Map(items.map((x) => [x.commentId, x]));
   return {
     project: project.key,
-    decisions: items.map((d) => {
-      const replacement = d.supersededBy ? byId.get(d.supersededBy) : null;
-      return {
-        decision: d.text,
-        reason: d.reason ?? '',
-        status: d.status,
-        issue: d.issueKey,
-        date: d.createdAt.slice(0, 10),
-        ...(d.supersededBy && {
-          supersededBy: replacement ? `${replacement.text} (${replacement.issueKey})` : d.supersededBy,
-        }),
-      };
-    }),
+    decisions: formatDecisions(items),
     incomplete,
   };
 };

@@ -1,9 +1,7 @@
 import { findCandidates } from './candidates.js';
-import { PROJECT_KEY, collectProjectDecisions } from './list.js';
-import { MAX_REASON, MAX_TEXT, prepareDecision } from './record.js';
+import { PROJECT_KEY, collectProjectDecisions, formatDecisions } from './list.js';
+import { ISSUE_KEY, MAX_REASON, MAX_TEXT, prepareDecision } from './record.js';
 import { sourceVisible } from './visible.js';
-
-const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/i;
 
 const resolveBrowsableProject = async ({ projectKey, accountId }, jira) => {
   if (typeof accountId !== 'string' || !accountId.trim()) {
@@ -53,14 +51,7 @@ export const mcpGetDecisionsFor = async ({ projectKey, accountId }, { decisions,
   const { items, incomplete } = await collectProjectDecisions(project.id, { decisions, jira });
   return {
     project: project.key,
-    decisions: items.map((d) => ({
-      decision: d.text,
-      reason: d.reason ?? '',
-      status: d.status,
-      issue: d.issueKey,
-      date: d.createdAt.slice(0, 10),
-      ...(d.supersededBy ? { supersededBy: d.supersededBy } : {}),
-    })),
+    decisions: formatDecisions(items),
     incomplete,
   };
 };
@@ -76,15 +67,14 @@ export const mcpCheckAgainstDecisions = async (
   const { project, error } = await resolveBrowsableProject({ projectKey, accountId }, jira);
   if (error) return { error };
 
-  const allDecisions = await decisions.listForProject(project.id);
-  const candidates = findCandidates(
-    { id: '', text: input.text, labels: input.labels, components: input.components },
-    allDecisions,
-  );
+  const active = (await decisions.listForProject(project.id)).filter((d) => d.status === 'active');
   const visible = await Promise.all(
-    candidates.map((d) => sourceVisible(d, project.id, jira).catch(() => false)),
+    active.map((d) => sourceVisible(d, project.id, jira).catch(() => false)),
   );
-  const visibleMatches = candidates.filter((_, i) => visible[i]);
+  const visibleMatches = findCandidates(
+    { id: '', text: input.text, labels: input.labels, components: input.components },
+    active.filter((_, i) => visible[i]),
+  );
 
   return {
     project: project.key,
@@ -147,16 +137,15 @@ export const mcpRecordDecision = async (
   if (!prepared) {
     return { error: 'Unable to record decision.' };
   }
-  const saved = prepared.status === 'active' ? prepared : { ...prepared, status: 'active' };
-  await store.set(saved.commentId, saved);
+  await store.set(prepared.commentId, prepared);
 
   return {
     decision: {
-      decision: saved.text,
-      reason: saved.reason ?? '',
-      status: saved.status,
-      issue: saved.issueKey,
-      date: saved.createdAt.slice(0, 10),
+      decision: prepared.text,
+      reason: prepared.reason ?? '',
+      status: prepared.status,
+      issue: prepared.issueKey,
+      date: prepared.createdAt.slice(0, 10),
     },
   };
 };
