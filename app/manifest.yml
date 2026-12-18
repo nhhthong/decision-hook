@@ -42,6 +42,11 @@ modules:
         - What has this project decided?
       actions:
         - list-decisions
+  rovo:mcp:
+    - key: dhook-mcp
+      name: Decision Hook MCP
+      tools:
+        - get-decisions-for
   action:
     - key: list-decisions
       name: List decisions
@@ -55,9 +60,23 @@ modules:
           type: string
           required: false
           description: Key of the Jira project, such as DESIGN. Leave it out when the person is viewing an issue.
+    - key: get-decisions-for
+      name: get_decisions_for
+      function: mcp-get-decisions-for
+      actionVerb: GET
+      description: >
+        Lists the newest decisions recorded in one Jira project that the caller can browse. Read only.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Key of the Jira project, such as DESIGN.
   function:
     - key: on-list-decisions
       handler: index.onListDecisions
+    - key: mcp-get-decisions-for
+      handler: index.onMcpGetDecisionsFor
     - key: resolver
       handler: index.handler
     - key: on-comment
