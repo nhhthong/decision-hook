@@ -57,6 +57,7 @@ test('keeps a decision whose comment was deleted (D-5) and keeps form-recorded d
   assert.equal(await sourceVisible(commentDecision({ commentDeleted: true }), 'p1', jira), true);
   assert.equal(await sourceVisible(commentDecision({ commentId: 'form:i1:abc' }), 'p1', jira), true);
   assert.equal(await sourceVisible(commentDecision({ commentId: 'mcp:i1:abc' }), 'p1', jira), true);
+  assert.equal(await sourceVisible(commentDecision({ commentId: 'rovo:i1:abc' }), 'p1', jira), true);
 });
 
 test('markCommentDeleted marks existing decision commentDeleted: true and ignores missing', async () => {
