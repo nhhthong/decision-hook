@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Heading, Lozenge, SectionMessage, Spinner, Stack, Text } from '@forge/react';
+import ForgeReconciler, { Button, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
 const Decision = ({ decision }) => (
@@ -20,6 +20,41 @@ const Section = ({ title, empty, children }) => (
     {children.length > 0 ? children : <Text>{empty}</Text>}
   </Stack>
 );
+
+// R6.1: demo data for the demo script, made and removed through the person's own Jira rights.
+const DemoButtons = ({ onDone }) => {
+  const [busy, setBusy] = useState(null);
+  const [message, setMessage] = useState(null);
+  const run = (name, label, done) => async () => {
+    setBusy(name);
+    setMessage(null);
+    try {
+      const result = await invoke(name);
+      setMessage(result ? { appearance: 'success', text: done(result) } : { appearance: 'warning', text: 'You need permission to create issues and comment in this project.' });
+    } catch (error) {
+      setMessage({ appearance: 'error', text: `${label} failed. Run it again to finish.` });
+    }
+    setBusy(null);
+    onDone();
+  };
+  return (
+    <Stack space="space.100" alignInline="start">
+      <Inline space="space.100">
+        <Button isDisabled={busy !== null} onClick={run('seedDemo', 'Seed', (r) => `Created ${r.issues.length} demo issues: ${r.issues.join(', ')}.`)}>
+          {busy === 'seedDemo' ? 'Seeding...' : 'Seed demo data'}
+        </Button>
+        <Button isDisabled={busy !== null} appearance="danger" onClick={run('deleteDemo', 'Delete', (r) => `Deleted ${r.deleted} demo issues.`)}>
+          {busy === 'deleteDemo' ? 'Deleting...' : 'Delete demo data'}
+        </Button>
+      </Inline>
+      {message && (
+        <SectionMessage appearance={message.appearance}>
+          <Text>{message.text}</Text>
+        </SectionMessage>
+      )}
+    </Stack>
+  );
+};
 
 const App = () => {
   const [data, setData] = useState(null);
@@ -59,6 +94,7 @@ const App = () => {
           <Text>Some decisions could not be checked, or the project has more than are shown.</Text>
         </SectionMessage>
       )}
+      <DemoButtons onDone={load} />
       <Section title="Decisions" empty="No decisions yet. Record one on an issue, or start a comment with &quot;Decision:&quot;.">
         {decisions.map((d, i) => (
           <Decision key={`${i}-${d.issue}`} decision={d} />
