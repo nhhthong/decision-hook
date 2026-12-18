@@ -70,6 +70,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - e0-risk-spike (#4): R10.1, R10.2, R10.3, R10.4, R10.5, R10.6, R10.7, R10.8. cut; R10.8 waits on O-3. #5 hello-world panel on dev site. #6 MCP tool works on production. #7 update trigger measured. #8 Jira and Confluence share data. #9 Forge LLM answers through a tool. #10 Graph query works, recommends dropping F8, F9.
 - core-m2 (#21): R11.1, R1.1, R1.2, R1.3, R2.1, R2.2, R2.3, R2.4, R4.4. cut (done). #22 comment capture shows on the issue panel. #24 possible conflicts. #25 Not a conflict. #23 Rovo agent lists decisions. #26 Record decision button. #27 Supersede active decision. #29 Hide restricted-comment decisions.
 - ai-mcp-m3 (#38): R4.1, R4.2, R4.3, R5.1, R5.2, R5.3, R5.4, R5.5, R5.6. cut (#39-#45 done; #45 verified 4-step MCP flow on dev site). #39 rovo:mcp and get_decisions_for. #40 check_against_decisions. #41 record_decision MCP. #42 Rovo why-answers. #43 Rovo record decision. #44 skill.md and Claude Code guide. #45 4-step MCP verification.
+- ui-optional-m4 (#48): R3.1, R3.2, R6.1, R7.1, R7.2, R8.1. cut. #49 Graph real-data spike. #50 project overview page. #51 seed and delete demo data. #52 LLM re-score with switch. #53 issue panel states. #54 Graph context (cancel if #49 says no). #55 walk the demo script. R9.1 dropped (D-16); R12.12 waits on O-8.
 
 ## Open points
 - ✅ O-1: D-15.
