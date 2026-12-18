@@ -202,3 +202,44 @@ test('seed on an empty project does not need the Delete Issues permission', asyn
   const w = world({ canDelete: false });
   assert.equal((await seedDemo(input, w.deps)).issues.length, 3);
 });
+
+// Delete says "run it again to finish", so a rerun after a failure must leave no stored row behind.
+const failOnce = (target, name) => {
+  let thrown = false;
+  const original = target[name];
+  target[name] = async (...args) => {
+    if (!thrown) {
+      thrown = true;
+      throw new Error(`${name} failed`);
+    }
+    return original(...args);
+  };
+};
+
+test('delete rerun after a storage failure leaves no decision or conflict row', async () => {
+  const w = world();
+  await seedDemo(input, w.deps);
+  failOnce(w.deps.decisions, 'remove');
+  await assert.rejects(deleteDemo(input, w.deps), /remove failed/);
+  await deleteDemo(input, w.deps);
+  assert.equal(demoIssues(w).length, 0);
+  assert.equal(w.rows.decisions.size, 0);
+  assert.equal(w.rows.conflicts.size, 0);
+});
+
+test('delete rerun after Jira refuses a later issue leaves no conflict row of an earlier one', async () => {
+  const w = world();
+  await seedDemo(input, w.deps);
+  let calls = 0;
+  const original = w.deps.jira.deleteIssue;
+  w.deps.jira.deleteIssue = async (id) => {
+    if (++calls === 2) throw new Error('Jira answered 500');
+    return original(id);
+  };
+  await assert.rejects(deleteDemo(input, w.deps), /Jira answered 500/);
+  w.deps.jira.deleteIssue = original;
+  await deleteDemo(input, w.deps);
+  assert.equal(demoIssues(w).length, 0);
+  assert.equal(w.rows.decisions.size, 0);
+  assert.equal(w.rows.conflicts.size, 0);
+});

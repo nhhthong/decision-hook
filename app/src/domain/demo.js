@@ -52,20 +52,16 @@ export const deleteDemo = async ({ projectId, projectKey }, { jira, decisions, c
     (i) => i.fields.labels.includes(DEMO_LABEL) && i.fields.project.id === projectId,
   );
   if (found.length > 0 && !(await jira.canDeleteIssues(projectKey))) return null;
-  const removed = new Set();
+  // Rows first, the Jira issue last: once the issue is gone the label search no longer finds it, so a rerun could not reach its rows.
   for (const { id } of found) {
-    await jira.deleteIssue(id);
-    for (const d of await decisions.listForIssue(id)) {
-      await decisions.remove(d.commentId);
-      removed.add(d.commentId);
-    }
+    const own = await decisions.listForIssue(id);
+    const ownIds = new Set(own.map((d) => d.commentId));
+    const pointing = (await conflicts.listForProject(projectId)).filter((c) => c.issueId === id || ownIds.has(c.decisionId));
+    for (const c of pointing) await conflicts.remove(c.issueId, c.decisionId);
     for (const c of await conflicts.listForIssue(id)) await conflicts.remove(c.issueId, c.decisionId);
     for (const d of await dismissals.listForIssue(id)) await dismissals.remove(d.issueId, d.decisionId);
-  }
-  if (removed.size) {
-    for (const c of await conflicts.listForProject(projectId)) {
-      if (removed.has(c.decisionId)) await conflicts.remove(c.issueId, c.decisionId);
-    }
+    for (const d of own) await decisions.remove(d.commentId);
+    await jira.deleteIssue(id);
   }
   return { deleted: found.length };
 };

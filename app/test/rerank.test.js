@@ -83,3 +83,14 @@ fallsBack('a switch that cannot be read', async () => assert.fail('called'), {
     throw new Error('storage down');
   },
 });
+
+test('a switch read slower than the timeout still gives the candidates and no unhandled rejection', async () => {
+  const { calls, result } = await run({
+    enabled: () => new Promise((resolve) => setTimeout(() => resolve(false), 40)),
+    timeoutMs: 5,
+    chat: async () => assert.fail('called'),
+  });
+  assert.equal(calls.length, 0);
+  assert.equal(result, candidates);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+});

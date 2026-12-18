@@ -47,6 +47,8 @@ const timeout = (ms) => {
   const expired = new Promise((_, reject) => {
     timer = setTimeout(() => reject(new Error(`no answer after ${ms} ms`)), ms);
   });
+  // Handled here too: the switch read can outlast the timer before anything races it, and an unhandled rejection kills the invocation.
+  expired.catch(() => {});
   return { expired, stop: () => clearTimeout(timer) };
 };
 
@@ -68,11 +70,14 @@ export const rerank = async (issue, candidates, { enabled, chat, timeoutMs }) =>
       limit.expired,
     ]);
     const scores = parse(response, candidates);
-    return candidates
+    const kept = candidates
       .map((decision, index) => ({ decision, index, row: scores.find((s) => s.id === decision.commentId) }))
       .filter((c) => c.row.conflict)
       .sort((a, b) => b.row.score - a.row.score || a.index - b.index)
       .map((c) => c.decision);
+    // A success logs a line too: without it the log cannot tell a model answer from no call (N-35).
+    console.log(`LLM re-score kept ${kept.length} of ${candidates.length} candidates`);
+    return kept;
   } catch (error) {
     console.warn(`LLM re-score failed, rules result kept: ${error.message}`);
     return candidates;
