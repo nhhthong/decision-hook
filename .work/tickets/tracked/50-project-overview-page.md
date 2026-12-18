@@ -4,7 +4,7 @@
 **Parent:** ui-optional-m4
 **Requirements:** R3.1, R3.2
 **Blocked by:** None (can start immediately)
-**Status:** in-review
+**Status:** done
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/50
 **New infrastructure:** `jira:projectPage` module and an index by project on the `conflict` entity
 **Files:** app/manifest.yml, app/src/frontend/project.jsx, app/src/domain/overview.js, app/src/store/conflicts.js, app/src/resolvers/index.js, app/test/overview.test.js

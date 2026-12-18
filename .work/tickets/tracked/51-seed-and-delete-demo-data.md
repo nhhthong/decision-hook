@@ -4,7 +4,7 @@
 **Parent:** ui-optional-m4
 **Requirements:** R6.1
 **Blocked by:** #50
-**Status:** in-review
+**Status:** done
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/51
 **New infrastructure:** scope `write:jira-work`
 **Files:** app/manifest.yml, app/src/domain/demo.js, app/src/store/decisions.js, app/src/store/conflicts.js, app/src/store/dismissals.js, app/src/resolvers/index.js, app/src/frontend/project.jsx, app/test/demo.test.js

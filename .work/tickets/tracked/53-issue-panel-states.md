@@ -4,7 +4,7 @@
 **Parent:** ui-optional-m4
 **Requirements:** R3.2
 **Blocked by:** #50
-**Status:** in-review
+**Status:** done
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/53
 **New infrastructure:** none
 **Files:** app/src/frontend/index.jsx, app/src/frontend/states.jsx, app/src/frontend/project.jsx
