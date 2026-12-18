@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text, Toggle } from '@forge/react';
+import ForgeReconciler, { Button, Heading, Inline, Lozenge, SectionMessage, Stack, Text, Toggle } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { EmptyState, ErrorState, Loading } from './states.jsx';
 
 const Decision = ({ decision }) => (
   <Stack space="space.050">
@@ -17,7 +18,7 @@ const Decision = ({ decision }) => (
 const Section = ({ title, empty, children }) => (
   <Stack space="space.100">
     <Heading size="medium">{title}</Heading>
-    {children.length > 0 ? children : <Text>{empty}</Text>}
+    {children.length > 0 ? children : <EmptyState>{empty}</EmptyState>}
   </Stack>
 );
 
@@ -94,14 +95,11 @@ const App = () => {
   useEffect(load, [load]);
 
   if (!data) {
-    if (!failed) return <Spinner label="Loading decisions" />;
+    if (!failed) return <Loading label="Loading decisions" />;
     return (
-      <SectionMessage appearance="error" title="Decision Hook could not load this project">
-        <Stack space="space.100" alignInline="start">
-          <Text>Something went wrong while reading the decisions.</Text>
-          <Button onClick={load}>Retry</Button>
-        </Stack>
-      </SectionMessage>
+      <ErrorState title="Decision Hook could not load this project" onRetry={load}>
+        Something went wrong while reading the decisions.
+      </ErrorState>
     );
   }
 
@@ -109,12 +107,9 @@ const App = () => {
   return (
     <Stack space="space.300">
       {failed && (
-        <SectionMessage appearance="error" title="Decision Hook could not refresh this page">
-          <Stack space="space.100" alignInline="start">
-            <Text>The list below may be out of date.</Text>
-            <Button onClick={load}>Retry</Button>
-          </Stack>
-        </SectionMessage>
+        <ErrorState title="Decision Hook could not refresh this page" onRetry={load}>
+          The list below may be out of date.
+        </ErrorState>
       )}
       {incomplete && (
         <SectionMessage appearance="warning" title="Not every decision was searched">
