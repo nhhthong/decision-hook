@@ -7,7 +7,8 @@ const CHECKED_FIELDS = ['summary', 'description', 'labels', 'components', 'proje
 const inputs = ({ fields: f }) => JSON.stringify([f.project.id, f.security, f.summary, f.description, f.labels, f.components]);
 
 // Keeps the open conflicts of an issue in step with what the issue says now.
-export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, changelog }, { jira, decisions, conflicts, dismissals }) => {
+// `rerank` is the optional LLM step (R7.1); the demo seed leaves it out and keeps the rules result.
+export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, changelog }, { jira, decisions, conflicts, dismissals, rerank = async (issue, candidates) => candidates }) => {
   if (selfGenerated) return;
   // D-7: every new issue, after that only changes to these fields.
   if (eventType === 'avi:jira:updated:issue' && !changelog.items.some((i) => CHECKED_FIELDS.includes(i.fieldId ?? i.field))) return;
@@ -17,15 +18,13 @@ export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, chan
   const { project, summary, description, labels, components } = issue.fields;
   const rows = await conflicts.listForIssue(issue.id);
   const dismissed = new Set((await dismissals.listForIssue(issue.id)).map((r) => r.decisionId));
-  const found = findCandidates(
-    {
-      id: issue.id,
-      labels,
-      components: components.map((c) => c.name),
-      text: `${summary}\n${description ? plainText(description, ['mention']) : ''}`,
-    },
+  const text = `${summary}\n${description ? plainText(description, ['mention']) : ''}`;
+  const candidates = findCandidates(
+    { id: issue.id, labels, components: components.map((c) => c.name), text },
     (await decisions.listForProject(project.id)).filter((d) => !dismissed.has(d.commentId)),
   );
+  // R7.1: before the check of the latest text below, so an edit made during the call is still caught.
+  const found = await rerank({ text }, candidates);
 
   // An edit made while this run was reading has its own event, and that run writes.
   const latest = await jira.getIssueText(id);

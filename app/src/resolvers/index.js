@@ -9,6 +9,7 @@ import { jira, jiraAsUser } from '../handlers/jira.js';
 import { conflictStore } from '../store/conflicts.js';
 import { decisionStore } from '../store/decisions.js';
 import { dismissalStore } from '../store/dismissals.js';
+import { settingsStore } from '../store/settings.js';
 
 const resolver = new Resolver();
 const stores = { decisions: decisionStore, conflicts: conflictStore, dismissals: dismissalStore, jira };
@@ -22,6 +23,13 @@ resolver.define('list', ({ context }) => panel(context));
 resolver.define('overview', ({ context }) =>
   projectOverview({ projectId: context.extension.project.id }, { ...stores, jira: jiraAsUser }),
 );
+
+// R7.1: the LLM re-score switch of this site.
+resolver.define('getRerank', () => settingsStore.rerankOn());
+resolver.define('setRerank', async ({ payload }) => {
+  await settingsStore.setRerank(payload?.on === true);
+  return settingsStore.rerankOn();
+});
 
 // Demo data (R6.1): Jira is written as the person, so Jira checks what they may do.
 const demoInput = ({ extension, accountId }) => ({ projectId: extension.project.id, projectKey: extension.project.key, accountId });

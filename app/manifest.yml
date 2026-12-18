@@ -32,6 +32,10 @@ modules:
       function: on-comment-deleted
       events:
         - avi:jira:deleted:comment
+  llm:
+    - key: main-llm
+      model:
+        - claude
   rovo:agent:
     - key: decision-agent
       name: Decision Hook
