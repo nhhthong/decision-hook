@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text } from '@forge/react';
+import ForgeReconciler, { Button, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text, Toggle } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
 const Decision = ({ decision }) => (
@@ -56,6 +56,33 @@ const DemoButtons = ({ onDone }) => {
   );
 };
 
+// R7.1: one switch for the whole site, off until someone turns it on.
+const RerankSwitch = () => {
+  const [on, setOn] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    invoke('getRerank').then(setOn, () => setFailed(true));
+  }, []);
+  const change = () => {
+    setFailed(false);
+    invoke('setRerank', { on: !on }).then(setOn, () => setFailed(true));
+  };
+  return (
+    <Stack space="space.100" alignInline="start">
+      <Inline space="space.100" alignBlock="center">
+        <Toggle id="rerank" isChecked={on === true} isDisabled={on === null} onChange={change} />
+        <Text>Re-score conflicts with an LLM</Text>
+      </Inline>
+      <Text>When on, the three best matches of a new or edited issue are sent to a Forge LLM, which may drop one it judges not conflicting. If it fails, the rule matches are kept.</Text>
+      {failed && (
+        <SectionMessage appearance="error">
+          <Text>The switch could not be read or saved. Try again.</Text>
+        </SectionMessage>
+      )}
+    </Stack>
+  );
+};
+
 const App = () => {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -94,6 +121,7 @@ const App = () => {
           <Text>Some decisions could not be checked, or the project has more than are shown.</Text>
         </SectionMessage>
       )}
+      <RerankSwitch />
       <DemoButtons onDone={load} />
       <Section title="Decisions" empty="No decisions yet. Record one on an issue, or start a comment with &quot;Decision:&quot;.">
         {decisions.map((d, i) => (
