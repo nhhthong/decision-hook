@@ -106,3 +106,27 @@ test('a project key typed in lower case finds the project', async () => {
   await listDecisions({ projectKey: 'design' }, f);
   assert.deepEqual(asked, ['DESIGN']);
 });
+
+test('a superseded decision resolves supersededBy to the visible replacement text and issue key', async () => {
+  const f = fakes({
+    rows: [
+      decision('10', { status: 'superseded', supersededBy: '11' }),
+      decision('11', { text: 'Use Postgres', issueKey: 'D-11' }),
+    ],
+  });
+  const result = await listDecisions({ projectKey: 'D' }, f);
+  assert.equal(result.decisions[1].supersededBy, 'Use Postgres (D-11)');
+});
+
+test('a superseded decision does not leak a hidden replacement text or issue key', async () => {
+  const f = fakes({
+    rows: [
+      decision('10', { status: 'superseded', supersededBy: '11' }),
+      decision('11', { text: 'Secret Postgres', issueKey: 'D-11' }),
+    ],
+    issues: { 11: source('p1', { security: { id: '1' } }) },
+  });
+  const result = await listDecisions({ projectKey: 'D' }, f);
+  assert.equal(result.decisions.length, 1);
+  assert.equal(result.decisions[0].supersededBy, 'another decision');
+});

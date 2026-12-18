@@ -5,10 +5,13 @@ export const commentVisible = (comment) => Boolean(comment && !comment.visibilit
 export const sourceVisible = async (decision, projectId, jira) => {
   const source = await jira.getIssue(decision.issueId);
   if (!source || source.fields.security || source.fields.project.id !== projectId) return false;
-  // Form-recorded decisions have no comment; deleted comments stay visible (D-5).
+  // Form-, MCP-, and Rovo-recorded decisions have no comment; deleted comments stay visible (D-5).
   if (
     !decision.commentId ||
-    (typeof decision.commentId === 'string' && decision.commentId.startsWith('form:')) ||
+    (typeof decision.commentId === 'string' &&
+      (decision.commentId.startsWith('form:') ||
+        decision.commentId.startsWith('mcp:') ||
+        decision.commentId.startsWith('rovo:'))) ||
     decision.commentDeleted
   ) {
     return true;

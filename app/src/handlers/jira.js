@@ -19,6 +19,18 @@ const client = (as) => {
       read(route`/rest/api/3/issue/${issueId}?fields=project,labels,components,security,summary,description`),
     canComment: async (issueId) =>
       Boolean((await read(route`/rest/api/3/mypermissions?issueId=${issueId}&permissions=ADD_COMMENTS`))?.permissions?.ADD_COMMENTS?.havePermission),
+    canBrowseProject: async (accountId, projectKey) => {
+      const users = await read(
+        route`/rest/api/3/user/permission/search?accountId=${accountId}&permissions=BROWSE_PROJECTS&projectKey=${projectKey}`,
+      );
+      return Boolean(Array.isArray(users) && users.some((u) => u.accountId === accountId));
+    },
+    canCommentUser: async (accountId, issueKey) => {
+      const users = await read(
+        route`/rest/api/3/user/permission/search?accountId=${accountId}&permissions=ADD_COMMENTS&issueKey=${issueKey}`,
+      );
+      return Boolean(Array.isArray(users) && users.some((u) => u.accountId === accountId));
+    },
   };
 };
 
