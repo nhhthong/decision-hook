@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, {
   Button,
   ButtonGroup,
@@ -14,6 +14,7 @@ import ForgeReconciler, {
   User,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { EmptyState, ErrorState, Loading } from './states.jsx';
 
 const Decision = ({ decision, supersededByText, onSupersede }) => {
   const [superseding, setSuperseding] = useState(false);
@@ -148,18 +149,29 @@ const RecordForm = ({ onSaved }) => {
 const App = () => {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
-  useEffect(() => {
+  const [actionError, setActionError] = useState(false);
+  const load = useCallback(() => {
+    setFailed(false);
     invoke('list').then(setData, () => setFailed(true));
   }, []);
-  if (failed) return <Text>Decision Hook could not do that. Reload the page to try again.</Text>;
-  if (!data) return <Text>Loading...</Text>;
+  useEffect(load, [load]);
+  if (!data) {
+    if (!failed) return <Loading label="Loading decisions" />;
+    return (
+      <ErrorState title="Decision Hook could not load the decisions" onRetry={load}>
+        Something went wrong while reading the decisions.
+      </ErrorState>
+    );
+  }
   const { decisions, conflicts } = data;
   // Removed here, not reloaded: two clicks must not bring each other's conflict back.
-  const dismiss = (decisionId) =>
-    invoke('dismiss', { decisionId }).then(
+  const dismiss = (decisionId) => {
+    setActionError(false);
+    return invoke('dismiss', { decisionId }).then(
       () => setData((shown) => ({ ...shown, conflicts: shown.conflicts.filter((d) => d.commentId !== decisionId) })),
-      () => setFailed(true),
+      () => setActionError(true),
     );
+  };
   const onSaved = (saved) =>
     setData((shown) => ({
       ...shown,
@@ -178,8 +190,11 @@ const App = () => {
   return (
     <Stack space="space.200">
       <RecordForm onSaved={onSaved} />
+      {actionError && (
+        <ErrorState title="Could not dismiss the conflict">Nothing was changed. Try Not a conflict again.</ErrorState>
+      )}
       {decisions.length === 0 && conflicts.length === 0 && (
-        <Text>No decisions yet. Use Record decision or start a comment with "Decision:".</Text>
+        <EmptyState>No decisions yet. Use Record decision or start a comment with "Decision:".</EmptyState>
       )}
       {conflicts.length > 0 && (
         <SectionMessage appearance="warning" title="Possible conflict">
