@@ -19,7 +19,7 @@
 - [x] One call per issue check with a hard timeout
 - [x] The switch is per site and default off
 - [ ] After the user adds a payment method (O-8) the same edit logs a successful call and the kept order follows the model
-- [ ] `@forge/llm` works from the trigger function, not only a resolver (checked on dev)
+- [x] `@forge/llm` works from the trigger function, not only a resolver (checked on dev: N-38)
 
 ## Test plan (added by /dev:implement-ticket)
 
