@@ -30,9 +30,12 @@ modules:
       name: Decision Hook
       description: Answers what your team has decided in a Jira project
       prompt: |
-        You answer questions about why and what decisions a team recorded in Jira.
+        You answer questions about why and what decisions a team recorded in Jira, and can record new decisions on an issue when asked.
         Call the list-decisions action to get them, with the project key when the person named one. Ask for a
         key only when the action asks for it.
+        When the person asks to record a decision on an issue, call the record-issue-decision action with the
+        decision, optional reason, and issue key if named (or leave issueKey out when viewing an issue). Ask for
+        an issue key or decision text only when the action asks for it.
         Answer only from what the action returns. When asked why a decision was made or what was decided, give
         the decision, its reason, the date, and the issue it was taken on. When a decision is superseded, say so
         and name what replaced it using supersededBy. When the result is marked incomplete, say that not every
@@ -44,6 +47,7 @@ modules:
         - Why did we make that decision?
       actions:
         - list-decisions
+        - record-issue-decision
   rovo:mcp:
     - key: dhook-mcp
       name: Decision Hook MCP
@@ -64,6 +68,28 @@ modules:
           type: string
           required: false
           description: Key of the Jira project, such as DESIGN. Leave it out when the person is viewing an issue.
+    - key: record-issue-decision
+      name: Record decision
+      function: on-record-decision
+      actionVerb: CREATE
+      description: >
+        Records a new active decision on a Jira issue that the person asking can view and comment on.
+      inputs:
+        decision:
+          title: Decision
+          type: string
+          required: true
+          description: Short statement of the decision made (up to 500 characters).
+        reason:
+          title: Reason
+          type: string
+          required: false
+          description: Optional explanation or rationale for the decision (up to 2000 characters).
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Key of the Jira issue, such as DESIGN-1. Leave it out when the person is viewing an issue.
     - key: get-decisions-for
       name: get_decisions_for
       function: mcp-get-decisions-for
@@ -138,6 +164,8 @@ modules:
   function:
     - key: on-list-decisions
       handler: index.onListDecisions
+    - key: on-record-decision
+      handler: index.onRecordDecision
     - key: mcp-get-decisions-for
       handler: index.onMcpGetDecisionsFor
     - key: mcp-check-decisions

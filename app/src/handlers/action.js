@@ -1,4 +1,5 @@
 import { listDecisions } from '../domain/list.js';
+import { recordDecisionByKey } from '../domain/record.js';
 import { decisionStore } from '../store/decisions.js';
 import { jiraAsUser } from './jira.js';
 
@@ -7,4 +8,16 @@ export const onListDecisions = (payload) =>
   listDecisions(
     { projectKey: payload?.projectKey || payload?.context?.jira?.projectKey },
     { decisions: decisionStore, jira: jiraAsUser },
+  );
+
+// The Rovo action "record-issue-decision". Runs under asUser() (D-20).
+export const onRecordDecision = (payload, context) =>
+  recordDecisionByKey(
+    {
+      issueKey: payload?.issueKey || payload?.context?.jira?.issueKey,
+      accountId: context?.accountId ?? context?.principal?.accountId,
+      text: payload?.decision ?? payload?.text,
+      reason: payload?.reason,
+    },
+    { jira: jiraAsUser, user: jiraAsUser, store: decisionStore },
   );

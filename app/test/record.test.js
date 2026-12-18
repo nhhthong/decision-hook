@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recordDecision } from '../src/domain/record.js';
+import { recordDecision, recordDecisionByKey } from '../src/domain/record.js';
 
 const issue = (fields = {}) => ({
   id: '10001',
@@ -85,4 +85,98 @@ test('the same words saved twice stay one decision', async () => {
   assert.equal(second.authorId, 'user-1');
   assert.equal(second.createdAt, first.createdAt);
   assert.equal(second.reason, 'Updated reason');
+});
+
+test('recordDecisionByKey stores a rovo:-scoped active decision and returns summary', async () => {
+  let lookedUp = null;
+  const f = fakes();
+  const jira = {
+    getIssue: async (key) => {
+      lookedUp = key;
+      return issue();
+    },
+  };
+  const res = await recordDecisionByKey(
+    { issueKey: 'design-1', accountId: 'user-1', text: 'Use PostgreSQL', reason: 'ACID transactions' },
+    { ...f, jira },
+  );
+  assert.equal(lookedUp, 'DESIGN-1');
+  assert.equal(f.saved.size, 1);
+  const [stored] = f.saved.values();
+  assert.ok(stored.commentId.startsWith('rovo:10001:'));
+  assert.equal(stored.status, 'active');
+  assert.deepEqual(res, {
+    decision: 'Use PostgreSQL',
+    reason: 'ACID transactions',
+    issue: 'DESIGN-1',
+    status: 'active',
+    date: stored.createdAt.slice(0, 10),
+  });
+});
+
+test('recordDecisionByKey refuses missing or malformed issueKey without calling Jira', async () => {
+  for (const issueKey of ['', null, undefined, 'DESIGN', '123-1', 'DESIGN-abc']) {
+    let called = false;
+    const f = fakes();
+    const jira = {
+      getIssue: async () => {
+        called = true;
+        return issue();
+      },
+    };
+    const res = await recordDecisionByKey(
+      { issueKey, accountId: 'user-1', text: 'Use PostgreSQL' },
+      { ...f, jira },
+    );
+    assert.ok(res.error);
+    assert.equal(called, false);
+    assert.equal(f.saved.size, 0);
+  }
+});
+
+test('recordDecisionByKey refuses invalid accountId, text, or reason without calling Jira', async () => {
+  const cases = [
+    { issueKey: 'DESIGN-1', accountId: '', text: 'Use PostgreSQL' },
+    { issueKey: 'DESIGN-1', accountId: 'user-1', text: '   ' },
+    { issueKey: 'DESIGN-1', accountId: 'user-1', text: 123 },
+    { issueKey: 'DESIGN-1', accountId: 'user-1', text: 'x'.repeat(501) },
+    { issueKey: 'DESIGN-1', accountId: 'user-1', text: 'Use PostgreSQL', reason: 42 },
+    { issueKey: 'DESIGN-1', accountId: 'user-1', text: 'Use PostgreSQL', reason: 'y'.repeat(2001) },
+  ];
+  for (const input of cases) {
+    let called = false;
+    const f = fakes();
+    const jira = {
+      getIssue: async () => {
+        called = true;
+        return issue();
+      },
+    };
+    const res = await recordDecisionByKey(input, { ...f, jira });
+    assert.ok(res.error);
+    assert.equal(called, false);
+    assert.equal(f.saved.size, 0);
+  }
+});
+
+test('recordDecisionByKey refuses secured or unreadable issue (D-6)', async () => {
+  for (const on of [issue({ security: { id: '1', name: 'Internal' } }), null]) {
+    const f = fakes({ on });
+    const res = await recordDecisionByKey(
+      { issueKey: 'DESIGN-1', accountId: 'user-1', text: 'Use PostgreSQL' },
+      f,
+    );
+    assert.ok(res.error);
+    assert.equal(f.saved.size, 0);
+  }
+});
+
+test('recordDecisionByKey refuses caller without ADD_COMMENTS permission (D-21)', async () => {
+  const f = fakes({ canComment: false });
+  const res = await recordDecisionByKey(
+    { issueKey: 'DESIGN-1', accountId: 'user-1', text: 'Use PostgreSQL' },
+    f,
+  );
+  assert.ok(res.error);
+  assert.equal(f.saved.size, 0);
 });
