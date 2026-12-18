@@ -22,7 +22,7 @@ const Section = ({ title, empty, children }) => (
   </Stack>
 );
 
-// R6.1: demo data for the demo script, made and removed through the person's own Jira rights.
+// R6.1: demo data for the demo script, made and removed by the app itself.
 const DemoButtons = ({ onDone }) => {
   const [busy, setBusy] = useState(null);
   const [message, setMessage] = useState(null);
@@ -41,10 +41,10 @@ const DemoButtons = ({ onDone }) => {
   return (
     <Stack space="space.100" alignInline="start">
       <Inline space="space.100">
-        <Button isDisabled={busy !== null} onClick={run('seedDemo', 'Seed', (r) => `Created ${r.issues.length} demo issues: ${r.issues.join(', ')}.`, 'You need permission to create issues and comment in this project, and to delete issues when demo data already exists.')}>
+        <Button isDisabled={busy !== null} onClick={run('seedDemo', 'Seed', (r) => `Created ${r.issues.length} demo issues: ${r.issues.join(', ')}.`, 'The app is not allowed to create issues and comments in this project.')}>
           {busy === 'seedDemo' ? 'Seeding...' : 'Seed demo data'}
         </Button>
-        <Button isDisabled={busy !== null} appearance="danger" onClick={run('deleteDemo', 'Delete', (r) => `Deleted ${r.deleted} demo issues.`, 'You need the Delete Issues permission in this project.')}>
+        <Button isDisabled={busy !== null} appearance="danger" onClick={run('deleteDemo', 'Delete', (r) => `Deleted ${r.deleted} demo issues.`, 'The app is not allowed to delete issues in this project.')}>
           {busy === 'deleteDemo' ? 'Deleting...' : 'Delete demo data'}
         </Button>
       </Inline>

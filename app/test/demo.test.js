@@ -5,17 +5,16 @@ import { deleteDemo, seedDemo } from '../src/domain/demo.js';
 const input = { projectId: 'p1', projectKey: 'DESIGN', accountId: 'u1' };
 
 // A small Jira and entity store in memory. `real` holds issues the app did not make.
-const world = ({ allowed = true, canDelete = true, real = [], refuse = null, search = null, secured = false } = {}) => {
+const world = ({ allowed = true, canDelete = true, real = [], refuse = null, secured = false } = {}) => {
   const issues = new Map(real.map((i) => [i.id, i]));
   const comments = new Map();
   const log = { deleted: [], created: 0, refuse };
   let next = 100;
-  const rows = { decisions: new Map(), conflicts: new Map(), dismissals: new Map() };
+  const rows = { decisions: new Map(), conflicts: new Map(), dismissals: new Map(), demo: new Map() };
   const jira = {
-    canCreateAndComment: async () => allowed,
-    canDeleteIssues: async () => canDelete,
     getProject: async () => ({ issueTypes: [{ id: '5', subtask: true }, { id: '10', subtask: false }] }),
     createIssue: async ({ project, summary, description, labels }) => {
+      if (!allowed) return null;
       if (log.refuse && log.created >= log.refuse) return null;
       log.created += 1;
       const id = String(next++);
@@ -34,11 +33,11 @@ const world = ({ allowed = true, canDelete = true, real = [], refuse = null, sea
     getComment: async (issueId, commentId) => comments.get(commentId) ?? null,
     getIssue: async (id) => issues.get(id) ?? null,
     getIssueText: async (id) => issues.get(id) ?? null,
-    // What the real search returns for the label; `search` lets a test return more than it should.
-    findByLabel: async () => search?.() ?? [...issues.values()].filter((i) => i.fields.labels.includes('dh-demo')),
     deleteIssue: async (id) => {
+      if (!canDelete) return false;
       log.deleted.push(id);
       issues.delete(id);
+      return true;
     },
   };
   const keyOf = (r) => `${r.issueId}-${r.decisionId}`;
@@ -59,7 +58,12 @@ const world = ({ allowed = true, canDelete = true, real = [], refuse = null, sea
     remove: async (issueId, decisionId) => void rows.dismissals.delete(`${issueId}-${decisionId}`),
     listForIssue: async (issueId) => [...rows.dismissals.values()].filter((r) => r.issueId === issueId),
   };
-  return { deps: { jira, decisions, conflicts, dismissals }, issues, rows, log, comments };
+  const demo = {
+    list: async (projectId) => rows.demo.get(projectId) ?? [],
+    add: async (projectId, id) => void rows.demo.set(projectId, [...(rows.demo.get(projectId) ?? []), id]),
+    remove: async (projectId, id) => void rows.demo.set(projectId, (rows.demo.get(projectId) ?? []).filter((x) => x !== id)),
+  };
+  return { deps: { jira, decisions, conflicts, dismissals, demo }, issues, rows, log, comments };
 };
 
 const demoIssues = (w) => [...w.issues.values()].filter((i) => i.fields.labels.includes('dh-demo'));
@@ -137,15 +141,16 @@ test('delete removes the rows of the demo issues and the conflicts that point to
   assert.equal(w.rows.dismissals.size, 0);
 });
 
-test('delete never touches an issue without the label, another project, or their rows', async () => {
+test('delete takes only the issues the app made, even when others carry the label', async () => {
   const real = ['1', '2', '8'].map((n) => ({
     id: n,
     key: `DESIGN-${n}`,
     fields: { project: { id: 'p1' }, summary: `real ${n}`, labels: n === '2' ? ['api'] : [], components: [], security: null },
   }));
+  // A person put the demo label on a real issue of the project and on one of another project.
+  const spoofed = { id: '3', key: 'DESIGN-3', fields: { project: { id: 'p1' }, summary: 'real 3', labels: ['dh-demo'], components: [], security: null } };
   const otherProject = { id: '9', key: 'OTHER-1', fields: { project: { id: 'p2' }, summary: 'x', labels: ['dh-demo'], components: [] } };
-  // The search answers wrongly with everything: delete must still keep its own filter.
-  const w = world({ real: [...real, otherProject], search: () => [...w.issues.values()] });
+  const w = world({ real: [...real, spoofed, otherProject] });
   const keep = { commentId: 'k1', issueId: '1', issueKey: 'DESIGN-1', projectId: 'p1', text: 'Keep', status: 'active', labels: [], components: [] };
   w.rows.decisions.set('k1', keep);
   w.rows.conflicts.set('2-k1', { issueId: '2', issueKey: 'DESIGN-2', projectId: 'p1', decisionId: 'k1' });
@@ -154,20 +159,21 @@ test('delete never touches an issue without the label, another project, or their
   await seedDemo(input, w.deps);
   await deleteDemo(input, w.deps);
 
-  assert.deepEqual([...w.issues.keys()].sort(), ['1', '2', '8', '9']);
+  assert.deepEqual([...w.issues.keys()].sort(), ['1', '2', '3', '8', '9']);
   assert.ok(w.log.deleted.every((id) => Number(id) >= 100));
   assert.deepEqual([...w.rows.decisions.keys()], ['k1']);
   assert.deepEqual([...w.rows.conflicts.keys()], ['2-k1']);
   assert.deepEqual([...w.rows.dismissals.keys()], ['8-k1']);
+  assert.deepEqual(w.rows.demo.get('p1'), []);
 });
 
-test('seed refuses a person who may not create issues and comment', async () => {
+test('seed returns null when Jira refuses the app the first issue, and keeps nothing', async () => {
   const w = world({ allowed: false });
   assert.equal(await seedDemo(input, w.deps), null);
   assert.equal(w.log.created, 0);
   assert.deepEqual(w.log.deleted, []);
   assert.equal(w.rows.decisions.size, 0);
-  assert.equal(await seedDemo({ ...input, accountId: undefined }, world().deps), null);
+  assert.deepEqual(w.rows.demo.get('p1') ?? [], []);
 });
 
 test('seed stops when Jira refuses an issue, and the next seed starts clean', async () => {
@@ -187,18 +193,24 @@ test('seed fails loudly when the project secures its issues, so no decision can 
   await assert.rejects(seedDemo(input, w.deps), /not stored/);
 });
 
-test('delete and seed do nothing when demo issues exist and the person cannot delete issues', async () => {
+test('delete and seed return null when Jira refuses the app a delete, and the issues stay listed', async () => {
   const w = world();
   await seedDemo(input, w.deps);
   const before = demoIssues(w).length;
-  const noDelete = { ...w.deps, jira: { ...w.deps.jira, canDeleteIssues: async () => false } };
-  assert.equal(await deleteDemo(input, noDelete), null);
-  assert.equal(await seedDemo(input, noDelete), null);
+  w.deps.jira.deleteIssue = async () => false;
+  assert.equal(await deleteDemo(input, w.deps), null);
+  assert.equal(await seedDemo(input, w.deps), null);
   assert.equal(demoIssues(w).length, before);
-  assert.deepEqual(w.log.deleted, []);
+  assert.equal(w.rows.demo.get('p1').length, before);
 });
 
-test('seed on an empty project does not need the Delete Issues permission', async () => {
+test('seed lists each issue it made, so delete can reach one made before a failure', async () => {
+  const w = world({ refuse: 2 });
+  await assert.rejects(seedDemo(input, w.deps), /Jira refused/);
+  assert.equal(w.rows.demo.get('p1').length, 2);
+});
+
+test('seed on an empty project does not need the app to delete anything', async () => {
   const w = world({ canDelete: false });
   assert.equal((await seedDemo(input, w.deps)).issues.length, 3);
 });
