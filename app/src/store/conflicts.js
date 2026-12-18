@@ -1,4 +1,5 @@
 import { kvs } from '@forge/kvs';
+import { all } from './all.js';
 
 const conflicts = () => kvs.entity('conflict');
 const key = (issueId, decisionId) => `${issueId}-${decisionId}`;
@@ -11,4 +12,5 @@ export const conflictStore = {
     const { results } = await conflicts().query().index('by-issue', { partition: [issueId] }).limit(100).getMany();
     return results.map((r) => r.value);
   },
+  listForProject: (projectId) => all(() => conflicts().query().index('by-project', { partition: [projectId] })),
 };

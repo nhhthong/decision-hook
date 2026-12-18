@@ -1,5 +1,6 @@
 import Resolver from '@forge/resolver';
 import { dismissConflict } from '../domain/dismiss.js';
+import { projectOverview } from '../domain/overview.js';
 import { panelData } from '../domain/panel.js';
 import { recordDecision } from '../domain/record.js';
 import { supersedeDecision } from '../domain/supersede.js';
@@ -15,6 +16,11 @@ const stores = { decisions: decisionStore, conflicts: conflictStore, dismissals:
 const panel = ({ extension }) => panelData({ issueId: extension.issue.id, projectId: extension.project.id }, stores);
 
 resolver.define('list', ({ context }) => panel(context));
+
+// The project page: the project comes from the app context, and Jira is read as the person (D-20).
+resolver.define('overview', ({ context }) =>
+  projectOverview({ projectId: context.extension.project.id }, { ...stores, jira: jiraAsUser }),
+);
 
 resolver.define('dismiss', async ({ payload, context }) => {
   const { issue, project } = context.extension;
