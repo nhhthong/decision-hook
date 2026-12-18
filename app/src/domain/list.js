@@ -1,22 +1,16 @@
 import { sourceVisible } from './visible.js';
 
-const PROJECT_KEY = /^\w{1,100}$/;
+export const PROJECT_KEY = /^\w{1,100}$/;
 const LIMIT = 20;
 const MAX_READS = 60;
 
-// The Rovo action. projectKey comes from the model, so jira here reads as the person asking.
-export const listDecisions = async ({ projectKey }, { decisions, jira }) => {
-  if (typeof projectKey !== 'string' || !PROJECT_KEY.test(projectKey)) return 'Ask for the key of a Jira project.';
-  // Jira keys are upper case; people do not always type them so.
-  const project = await jira.getProject(projectKey.toUpperCase());
-  if (!project) return 'There is no project with that key that this person can browse.';
-
-  const newest = (await decisions.listForProject(project.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+export const collectProjectDecisions = async (projectId, { decisions, jira }) => {
+  const newest = (await decisions.listForProject(projectId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const found = [];
   let failed = false;
   // One source that cannot be checked is left out; it must not cost the whole answer.
   const check = (d) =>
-    sourceVisible(d, project.id, jira).catch((error) => {
+    sourceVisible(d, projectId, jira).catch((error) => {
       console.warn(`Source not checked: ${error.message}`);
       failed = true;
       return false;
@@ -28,15 +22,29 @@ export const listDecisions = async ({ projectKey }, { decisions, jira }) => {
     found.push(...batch.filter((_, i) => visible[i]));
   }
   return {
+    items: found.slice(0, LIMIT),
+    // A flag, not a count: a count would tell how many decisions are hidden from this person.
+    incomplete: failed || found.length > LIMIT || newest.length > MAX_READS,
+  };
+};
+
+// The Rovo action. projectKey comes from the model, so jira here reads as the person asking.
+export const listDecisions = async ({ projectKey }, { decisions, jira }) => {
+  if (typeof projectKey !== 'string' || !PROJECT_KEY.test(projectKey)) return 'Ask for the key of a Jira project.';
+  // Jira keys are upper case; people do not always type them so.
+  const project = await jira.getProject(projectKey.toUpperCase());
+  if (!project) return 'There is no project with that key that this person can browse.';
+
+  const { items, incomplete } = await collectProjectDecisions(project.id, { decisions, jira });
+  return {
     project: project.key,
-    decisions: found.slice(0, LIMIT).map((d) => ({
+    decisions: items.map((d) => ({
       decision: d.text,
       reason: d.reason ?? '',
       status: d.status,
       issue: d.issueKey,
       date: d.createdAt.slice(0, 10),
     })),
-    // A flag, not a count: a count would tell how many decisions are hidden from this person.
-    incomplete: failed || found.length > LIMIT || newest.length > MAX_READS,
+    incomplete,
   };
 };
