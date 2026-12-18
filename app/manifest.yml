@@ -7,6 +7,13 @@ modules:
       render: native
       title: Decision Hook
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:projectPage:
+    - key: decision-hook-project
+      resource: project
+      resolver:
+        function: resolver
+      render: native
+      title: Decision Hook
   trigger:
     - key: issue-check
       function: on-issue
@@ -25,6 +32,10 @@ modules:
       function: on-comment-deleted
       events:
         - avi:jira:deleted:comment
+  llm:
+    - key: main-llm
+      model:
+        - claude
   rovo:agent:
     - key: decision-agent
       name: Decision Hook
@@ -183,9 +194,12 @@ modules:
 resources:
   - key: main
     path: src/frontend/index.jsx
+  - key: project
+    path: src/frontend/project.jsx
 permissions:
   scopes:
     - read:jira-work
+    - write:jira-work
     - read:jira-user
     - storage:app
 app:
@@ -254,6 +268,11 @@ app:
           - name: by-issue
             partition:
               - issueId
+            range:
+              - createdAt
+          - name: by-project
+            partition:
+              - projectId
             range:
               - createdAt
       - name: dismissal

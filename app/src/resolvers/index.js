@@ -1,12 +1,16 @@
 import Resolver from '@forge/resolver';
+import { deleteDemo, seedDemo } from '../domain/demo.js';
 import { dismissConflict } from '../domain/dismiss.js';
+import { projectOverview } from '../domain/overview.js';
 import { panelData } from '../domain/panel.js';
 import { recordDecision } from '../domain/record.js';
 import { supersedeDecision } from '../domain/supersede.js';
+import { changeRerank } from '../domain/switch.js';
 import { jira, jiraAsUser } from '../handlers/jira.js';
 import { conflictStore } from '../store/conflicts.js';
 import { decisionStore } from '../store/decisions.js';
 import { dismissalStore } from '../store/dismissals.js';
+import { settingsStore } from '../store/settings.js';
 
 const resolver = new Resolver();
 const stores = { decisions: decisionStore, conflicts: conflictStore, dismissals: dismissalStore, jira };
@@ -15,6 +19,23 @@ const stores = { decisions: decisionStore, conflicts: conflictStore, dismissals:
 const panel = ({ extension }) => panelData({ issueId: extension.issue.id, projectId: extension.project.id }, stores);
 
 resolver.define('list', ({ context }) => panel(context));
+
+// The project page: the project comes from the app context, and Jira is read as the person (D-20).
+resolver.define('overview', ({ context }) =>
+  projectOverview({ projectId: context.extension.project.id }, { ...stores, jira: jiraAsUser }),
+);
+
+// R7.1: the LLM re-score switch of this site.
+resolver.define('getRerank', () => settingsStore.rerankOn());
+resolver.define('setRerank', ({ payload, context }) =>
+  changeRerank({ on: payload?.on, projectKey: context.extension.project.key }, { jira: jiraAsUser, settings: settingsStore }),
+);
+
+// Demo data (R6.1): Jira is written as the person, so Jira checks what they may do.
+const demoInput = ({ extension, accountId }) => ({ projectId: extension.project.id, projectKey: extension.project.key, accountId });
+const demoStores = { ...stores, jira: jiraAsUser };
+resolver.define('seedDemo', ({ context }) => seedDemo(demoInput(context), demoStores));
+resolver.define('deleteDemo', ({ context }) => deleteDemo(demoInput(context), demoStores));
 
 resolver.define('dismiss', async ({ payload, context }) => {
   const { issue, project } = context.extension;

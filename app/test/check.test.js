@@ -11,12 +11,13 @@ const decision = (over = {}) => ({
   commentId: 'd1', issueId: '1', status: 'active', createdAt: '2026-12-17T10:00:00.000+0700',
   text: 'Store all data in PostgreSQL', reason: 'One database to run', labels: [], components: [], ...over,
 });
-const fakes = ({ found = jiraIssue(), active = [decision()], dismissed = [] } = {}) => {
+const fakes = ({ found = jiraIssue(), active = [decision()], dismissed = [], rerank } = {}) => {
   const rows = new Map();
   const asked = [];
   return {
     rows,
     asked,
+    rerank,
     jira: { getIssueText: async () => found },
     dismissals: { listForIssue: async () => dismissed.map((decisionId) => ({ decisionId })) },
     decisions: { listForProject: async (id) => (asked.push(id), active) },
@@ -106,4 +107,24 @@ test('a run that read an older text writes and removes nothing', async () => {
   f.jira.getIssueText = async () => jiraIssue({ summary: texts.shift() });
   await checkIssue(updated('summary'), f);
   assert.equal(f.rows.size, 1);
+});
+
+test('the re-score sees the issue text and the rule candidates, and only its kept decisions are stored', async () => {
+  const seen = [];
+  const f = fakes({
+    active: [decision(), decision({ commentId: 'd2' })],
+    rerank: async (issue, candidates) => (seen.push({ issue, ids: candidates.map((d) => d.commentId) }), [candidates[1]]),
+  });
+  await checkIssue(created, f);
+  assert.deepEqual(seen, [{ issue: { text: 'Add MongoDB database for data\n' }, ids: ['d1', 'd2'] }]);
+  assert.deepEqual([...f.rows.keys()], ['d2']);
+});
+
+test('a decision the re-score drops loses its open conflict', async () => {
+  const f = fakes({ active: [decision(), decision({ commentId: 'd2' })] });
+  await checkIssue(created, f);
+  assert.equal(f.rows.size, 2);
+  f.rerank = async (issue, candidates) => [candidates[0]];
+  await checkIssue(updated('summary'), f);
+  assert.deepEqual([...f.rows.keys()], ['d1']);
 });

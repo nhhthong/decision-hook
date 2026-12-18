@@ -16,5 +16,6 @@ export const dismissalStore = {
       if (!(await dismissals().get(id))) throw error;
     }
   },
+  remove: (issueId, decisionId) => dismissals().delete(key(issueId, decisionId)),
   listForIssue: (issueId) => all(() => dismissals().query().index('by-issue', { partition: [issueId] })),
 };
