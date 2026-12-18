@@ -37,6 +37,8 @@ const client = (as) => {
       const { CREATE_ISSUES, ADD_COMMENTS } = (await read(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=CREATE_ISSUES,ADD_COMMENTS`))?.permissions ?? {};
       return Boolean(CREATE_ISSUES?.havePermission && ADD_COMMENTS?.havePermission);
     },
+    canAdminister: async (projectKey) =>
+      Boolean((await read(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=ADMINISTER_PROJECTS`))?.permissions?.ADMINISTER_PROJECTS?.havePermission),
     canBrowseProject: async (accountId, projectKey) => {
       const users = await read(
         route`/rest/api/3/user/permission/search?accountId=${accountId}&permissions=BROWSE_PROJECTS&projectKey=${projectKey}`,

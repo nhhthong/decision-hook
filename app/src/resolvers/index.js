@@ -5,6 +5,7 @@ import { projectOverview } from '../domain/overview.js';
 import { panelData } from '../domain/panel.js';
 import { recordDecision } from '../domain/record.js';
 import { supersedeDecision } from '../domain/supersede.js';
+import { changeRerank } from '../domain/switch.js';
 import { jira, jiraAsUser } from '../handlers/jira.js';
 import { conflictStore } from '../store/conflicts.js';
 import { decisionStore } from '../store/decisions.js';
@@ -26,10 +27,9 @@ resolver.define('overview', ({ context }) =>
 
 // R7.1: the LLM re-score switch of this site.
 resolver.define('getRerank', () => settingsStore.rerankOn());
-resolver.define('setRerank', async ({ payload }) => {
-  await settingsStore.setRerank(payload?.on === true);
-  return settingsStore.rerankOn();
-});
+resolver.define('setRerank', ({ payload, context }) =>
+  changeRerank({ on: payload?.on, projectKey: context.extension.project.key }, { jira: jiraAsUser, settings: settingsStore }),
+);
 
 // Demo data (R6.1): Jira is written as the person, so Jira checks what they may do.
 const demoInput = ({ extension, accountId }) => ({ projectId: extension.project.id, projectKey: extension.project.key, accountId });

@@ -61,12 +61,15 @@ const DemoButtons = ({ onDone }) => {
 const RerankSwitch = () => {
   const [on, setOn] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [denied, setDenied] = useState(false);
   useEffect(() => {
     invoke('getRerank').then(setOn, () => setFailed(true));
   }, []);
   const change = () => {
     setFailed(false);
-    invoke('setRerank', { on: !on }).then(setOn, () => setFailed(true));
+    setDenied(false);
+    // null: the person is not a project administrator.
+    invoke('setRerank', { on: !on }).then((next) => (next === null ? setDenied(true) : setOn(next)), () => setFailed(true));
   };
   return (
     <Stack space="space.100" alignInline="start">
@@ -75,6 +78,11 @@ const RerankSwitch = () => {
         <Text>Re-score conflicts with an LLM</Text>
       </Inline>
       <Text>When on, the three best matches of a new or edited issue are sent to a Forge LLM, which may drop one it judges not conflicting. If it fails, the rule matches are kept.</Text>
+      {denied && (
+        <SectionMessage appearance="warning">
+          <Text>Only a project administrator can change this switch.</Text>
+        </SectionMessage>
+      )}
       {failed && (
         <SectionMessage appearance="error">
           <Text>The switch could not be read or saved. Try again.</Text>
