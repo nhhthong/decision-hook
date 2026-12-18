@@ -5,7 +5,7 @@ import { deleteDemo, seedDemo } from '../src/domain/demo.js';
 const input = { projectId: 'p1', projectKey: 'DESIGN', accountId: 'u1' };
 
 // A small Jira and entity store in memory. `real` holds issues the app did not make.
-const world = ({ allowed = true, real = [], refuse = null, search = null, secured = false } = {}) => {
+const world = ({ allowed = true, canDelete = true, real = [], refuse = null, search = null, secured = false } = {}) => {
   const issues = new Map(real.map((i) => [i.id, i]));
   const comments = new Map();
   const log = { deleted: [], created: 0, refuse };
@@ -13,6 +13,7 @@ const world = ({ allowed = true, real = [], refuse = null, search = null, secure
   const rows = { decisions: new Map(), conflicts: new Map(), dismissals: new Map() };
   const jira = {
     canCreateAndComment: async () => allowed,
+    canDeleteIssues: async () => canDelete,
     getProject: async () => ({ issueTypes: [{ id: '5', subtask: true }, { id: '10', subtask: false }] }),
     createIssue: async ({ project, summary, description, labels }) => {
       if (log.refuse && log.created >= log.refuse) return null;
@@ -184,4 +185,20 @@ test('seed stops when Jira refuses an issue, and the next seed starts clean', as
 test('seed fails loudly when the project secures its issues, so no decision can be stored', async () => {
   const w = world({ secured: true });
   await assert.rejects(seedDemo(input, w.deps), /not stored/);
+});
+
+test('delete and seed do nothing when demo issues exist and the person cannot delete issues', async () => {
+  const w = world();
+  await seedDemo(input, w.deps);
+  const before = demoIssues(w).length;
+  const noDelete = { ...w.deps, jira: { ...w.deps.jira, canDeleteIssues: async () => false } };
+  assert.equal(await deleteDemo(input, noDelete), null);
+  assert.equal(await seedDemo(input, noDelete), null);
+  assert.equal(demoIssues(w).length, before);
+  assert.deepEqual(w.log.deleted, []);
+});
+
+test('seed on an empty project does not need the Delete Issues permission', async () => {
+  const w = world({ canDelete: false });
+  assert.equal((await seedDemo(input, w.deps)).issues.length, 3);
 });

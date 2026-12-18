@@ -45,12 +45,13 @@ const hideDemoLabel = (issue) =>
   issue && { ...issue, fields: { ...issue.fields, labels: issue.fields.labels.filter((l) => l !== DEMO_LABEL) } };
 
 // Removes the issues that carry the demo label, their stored rows, and the conflicts that point to their decisions.
-// jira is the person asking: Jira itself refuses a delete they may not do.
+// jira is the person asking. Returns null when there is something to delete and the person lacks the Delete Issues permission.
 export const deleteDemo = async ({ projectId, projectKey }, { jira, decisions, conflicts, dismissals }) => {
   // The search is checked again, so a wrong answer can never reach an issue without the label or of another project.
   const found = (await jira.findByLabel(projectKey, DEMO_LABEL)).filter(
     (i) => i.fields.labels.includes(DEMO_LABEL) && i.fields.project.id === projectId,
   );
+  if (found.length > 0 && !(await jira.canDeleteIssues(projectKey))) return null;
   const removed = new Set();
   for (const { id } of found) {
     await jira.deleteIssue(id);
@@ -75,7 +76,7 @@ export const deleteDemo = async ({ projectId, projectKey }, { jira, decisions, c
 export const seedDemo = async ({ projectId, projectKey, accountId }, stores) => {
   const { jira, decisions } = stores;
   if (!accountId || !(await jira.canCreateAndComment(projectKey))) return null;
-  await deleteDemo({ projectId, projectKey }, stores);
+  if ((await deleteDemo({ projectId, projectKey }, stores)) === null) return null;
 
   const type = (await jira.getProject(projectKey))?.issueTypes.find((t) => !t.subtask);
   if (!type) throw new Error('Jira refused: the project has no issue type for a task');

@@ -26,12 +26,12 @@ const Section = ({ title, empty, children }) => (
 const DemoButtons = ({ onDone }) => {
   const [busy, setBusy] = useState(null);
   const [message, setMessage] = useState(null);
-  const run = (name, label, done) => async () => {
+  const run = (name, label, done, denied) => async () => {
     setBusy(name);
     setMessage(null);
     try {
       const result = await invoke(name);
-      setMessage(result ? { appearance: 'success', text: done(result) } : { appearance: 'warning', text: 'You need permission to create issues and comment in this project.' });
+      setMessage(result ? { appearance: 'success', text: done(result) } : { appearance: 'warning', text: denied });
     } catch (error) {
       setMessage({ appearance: 'error', text: `${label} failed. Run it again to finish.` });
     }
@@ -41,10 +41,10 @@ const DemoButtons = ({ onDone }) => {
   return (
     <Stack space="space.100" alignInline="start">
       <Inline space="space.100">
-        <Button isDisabled={busy !== null} onClick={run('seedDemo', 'Seed', (r) => `Created ${r.issues.length} demo issues: ${r.issues.join(', ')}.`)}>
+        <Button isDisabled={busy !== null} onClick={run('seedDemo', 'Seed', (r) => `Created ${r.issues.length} demo issues: ${r.issues.join(', ')}.`, 'You need permission to create issues and comment in this project, and to delete issues when demo data already exists.')}>
           {busy === 'seedDemo' ? 'Seeding...' : 'Seed demo data'}
         </Button>
-        <Button isDisabled={busy !== null} appearance="danger" onClick={run('deleteDemo', 'Delete', (r) => `Deleted ${r.deleted} demo issues.`)}>
+        <Button isDisabled={busy !== null} appearance="danger" onClick={run('deleteDemo', 'Delete', (r) => `Deleted ${r.deleted} demo issues.`, 'You need the Delete Issues permission in this project.')}>
           {busy === 'deleteDemo' ? 'Deleting...' : 'Delete demo data'}
         </Button>
       </Inline>
@@ -68,8 +68,8 @@ const RerankSwitch = () => {
   const change = () => {
     setFailed(false);
     setDenied(false);
-    // null: the person is not a project administrator.
-    invoke('setRerank', { on: !on }).then((next) => (next === null ? setDenied(true) : setOn(next)), () => setFailed(true));
+    // Anything but a boolean (null, or undefined once it crosses the bridge): the person is not a project administrator.
+    invoke('setRerank', { on: !on }).then((next) => (typeof next === 'boolean' ? setOn(next) : setDenied(true)), () => setFailed(true));
   };
   return (
     <Stack space="space.100" alignInline="start">
