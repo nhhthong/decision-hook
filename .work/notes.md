@@ -34,3 +34,5 @@ D-21 | 2026-12-17 | decision | #26,R1.2 | ASK: who may record from the panel for
 D-21 | 2026-12-17 | decision | #26,R1.2 | ASK: who may record from the panel form -> a person who may comment on the issue, the same right a Decision: comment needs. Rejected: anyone who can view the issue. Merged and verified on dev site.
 N-7 | 2026-12-18 | note | #39,mcp,forge | Forge manifest function keys are capped at 23 characters (`mcp-get-decisions-for`).
 N-8 | 2026-12-18 | note | #40,mcp,forge | Forge action inputs only support boolean/integer/number/string, so labels and components use comma-separated strings in manifest.yml.
+N-9 | 2026-12-18 | note | #39,worktree,convention | Fresh git worktrees lack app/node_modules; symlink app/node_modules from the main checkout before running npm test or npm run lint.
+N-10 | 2026-12-18 | note | #39,#43,forge,gotcha | New Jira REST endpoints in jira.js must match permissions.scopes in app/manifest.yml (e.g. /rest/api/3/user/permission/search requires read:jira-user) and unique action keys across Rovo and rovo:mcp.
