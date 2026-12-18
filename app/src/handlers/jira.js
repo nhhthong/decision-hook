@@ -17,15 +17,12 @@ const client = (as) => {
     getProject: (key) => read(route`/rest/api/3/project/${key}`),
     createIssue: (fields) => send(route`/rest/api/3/issue`, 'POST', { fields }),
     addComment: (issueId, body) => send(route`/rest/api/3/issue/${issueId}/comment`, 'POST', { body }),
-    // shortcut: the first 100 labelled issues; a demo set is three.
-    findByLabel: async (projectKey, label) => {
-      const jql = `project = "${projectKey}" AND labels = "${label}"`;
-      return (await read(route`/rest/api/3/search/jql?jql=${jql}&fields=project,labels&maxResults=100`))?.issues ?? [];
-    },
-    // 404 is an issue already gone; any other refusal (403) is an error, not a skipped delete.
+    // 404 is an issue already gone; false is a refusal (403), anything else that fails is an error.
     deleteIssue: async (issueId) => {
       const response = await as().requestJira(route`/rest/api/3/issue/${issueId}`, { method: 'DELETE' });
+      if (response.status === 403) return false;
       if (!response.ok && response.status !== 404) throw new Error(`Jira answered ${response.status}`);
+      return true;
     },
     getComment: (issueId, commentId) => read(route`/rest/api/3/issue/${issueId}/comment/${commentId}`),
     getIssue: (issueId) => read(route`/rest/api/3/issue/${issueId}?fields=project,labels,components,security`),
@@ -33,12 +30,6 @@ const client = (as) => {
       read(route`/rest/api/3/issue/${issueId}?fields=project,labels,components,security,summary,description`),
     canComment: async (issueId) =>
       Boolean((await read(route`/rest/api/3/mypermissions?issueId=${issueId}&permissions=ADD_COMMENTS`))?.permissions?.ADD_COMMENTS?.havePermission),
-    canCreateAndComment: async (projectKey) => {
-      const { CREATE_ISSUES, ADD_COMMENTS } = (await read(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=CREATE_ISSUES,ADD_COMMENTS`))?.permissions ?? {};
-      return Boolean(CREATE_ISSUES?.havePermission && ADD_COMMENTS?.havePermission);
-    },
-    canDeleteIssues: async (projectKey) =>
-      Boolean((await read(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=DELETE_ISSUES`))?.permissions?.DELETE_ISSUES?.havePermission),
     canAdminister: async (projectKey) =>
       Boolean((await read(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=ADMINISTER_PROJECTS`))?.permissions?.ADMINISTER_PROJECTS?.havePermission),
     canBrowseProject: async (accountId, projectKey) => {

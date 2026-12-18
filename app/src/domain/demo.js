@@ -44,16 +44,13 @@ const ISSUES = [
 const hideDemoLabel = (issue) =>
   issue && { ...issue, fields: { ...issue.fields, labels: issue.fields.labels.filter((l) => l !== DEMO_LABEL) } };
 
-// Removes the issues that carry the demo label, their stored rows, and the conflicts that point to their decisions.
-// jira is the person asking. Returns null when there is something to delete and the person lacks the Delete Issues permission.
-export const deleteDemo = async ({ projectId, projectKey }, { jira, decisions, conflicts, dismissals }) => {
-  // The search is checked again, so a wrong answer can never reach an issue without the label or of another project.
-  const found = (await jira.findByLabel(projectKey, DEMO_LABEL)).filter(
-    (i) => i.fields.labels.includes(DEMO_LABEL) && i.fields.project.id === projectId,
-  );
-  if (found.length > 0 && !(await jira.canDeleteIssues(projectKey))) return null;
-  // Rows first, the Jira issue last: once the issue is gone the label search no longer finds it, so a rerun could not reach its rows.
-  for (const { id } of found) {
+// Removes the demo issues this app made in the project (its own list, which a person cannot edit), their stored rows, and the
+// conflicts that point to their decisions. jira is the app: the person needs no permission of their own. Returns null when Jira
+// refuses the delete (the project gives the app no Delete Issues permission).
+export const deleteDemo = async ({ projectId }, { jira, decisions, conflicts, dismissals, demo }) => {
+  const ids = await demo.list(projectId);
+  // Rows first, the Jira issue last: once the issue is gone a rerun could not tell which rows were its own.
+  for (const id of ids) {
     const own = await decisions.listForIssue(id);
     const ownIds = new Set(own.map((d) => d.commentId));
     const pointing = (await conflicts.listForProject(projectId)).filter((c) => c.issueId === id || ownIds.has(c.decisionId));
@@ -61,18 +58,19 @@ export const deleteDemo = async ({ projectId, projectKey }, { jira, decisions, c
     for (const c of await conflicts.listForIssue(id)) await conflicts.remove(c.issueId, c.decisionId);
     for (const d of await dismissals.listForIssue(id)) await dismissals.remove(d.issueId, d.decisionId);
     for (const d of own) await decisions.remove(d.commentId);
-    await jira.deleteIssue(id);
+    if ((await jira.deleteIssue(id)) === false) return null;
+    await demo.remove(projectId, id);
   }
-  return { deleted: found.length };
+  return { deleted: ids.length };
 };
 
 // Replaces the demo data of the project with a fresh set.
 // shortcut: two presses at once can leave two sets; the next Seed or Delete removes both. Jira's triggers ignore what the app does itself, so the
 // decision rows and conflicts are written here, the same way the comment and issue handlers write them.
-export const seedDemo = async ({ projectId, projectKey, accountId }, stores) => {
-  const { jira, decisions } = stores;
-  if (!accountId || !(await jira.canCreateAndComment(projectKey))) return null;
-  if ((await deleteDemo({ projectId, projectKey }, stores)) === null) return null;
+// jira is the app. Returns null when Jira refuses the first issue (the project gives the app no Create Issues permission).
+export const seedDemo = async ({ projectId, projectKey }, stores) => {
+  const { jira, decisions, demo } = stores;
+  if ((await deleteDemo({ projectId }, stores)) === null) return null;
 
   const type = (await jira.getProject(projectKey))?.issueTypes.find((t) => !t.subtask);
   if (!type) throw new Error('Jira refused: the project has no issue type for a task');
@@ -88,8 +86,12 @@ export const seedDemo = async ({ projectId, projectKey, accountId }, stores) => 
       description: doc(description),
       labels: [DEMO_LABEL, ...labels],
     });
-    if (!issue) throw new Error('Jira refused to create a demo issue');
+    if (!issue) {
+      if (created.length === 0) return null;
+      throw new Error('Jira refused to create a demo issue');
+    }
     created.push(issue);
+    await demo.add(projectId, issue.id);
     let previousId;
     for (const { text, reason, replacesPrevious } of comments) {
       const comment = await jira.addComment(issue.id, doc(`Decision: ${text}`, reason));
