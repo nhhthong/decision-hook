@@ -25,6 +25,12 @@ const client = (as) => {
       );
       return Boolean(Array.isArray(users) && users.some((u) => u.accountId === accountId));
     },
+    canCommentUser: async (accountId, issueKey) => {
+      const users = await read(
+        route`/rest/api/3/user/permission/search?accountId=${accountId}&permissions=ADD_COMMENTS&issueKey=${issueKey}`,
+      );
+      return Boolean(Array.isArray(users) && users.some((u) => u.accountId === accountId));
+    },
   };
 };
 

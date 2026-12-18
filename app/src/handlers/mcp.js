@@ -1,4 +1,4 @@
-import { mcpCheckAgainstDecisions, mcpGetDecisionsFor } from '../domain/mcp.js';
+import { mcpCheckAgainstDecisions, mcpGetDecisionsFor, mcpRecordDecision } from '../domain/mcp.js';
 import { decisionStore } from '../store/decisions.js';
 import { jira } from './jira.js';
 
@@ -31,4 +31,16 @@ export const onMcpCheckAgainstDecisions = (payload, context) =>
       components: toList(payload?.components),
     },
     { decisions: decisionStore, jira },
+  );
+
+export const onMcpRecordDecision = (payload, context) =>
+  mcpRecordDecision(
+    {
+      projectKey: payload?.projectKey,
+      issueKey: payload?.issueKey,
+      accountId: callerId(context),
+      text: payload?.text,
+      reason: payload?.reason,
+    },
+    { jira, store: decisionStore },
   );

@@ -1,6 +1,9 @@
 import { findCandidates } from './candidates.js';
 import { PROJECT_KEY, collectProjectDecisions } from './list.js';
+import { MAX_REASON, MAX_TEXT, prepareDecision } from './record.js';
 import { sourceVisible } from './visible.js';
+
+const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/i;
 
 const resolveBrowsableProject = async ({ projectKey, accountId }, jira) => {
   if (typeof accountId !== 'string' || !accountId.trim()) {
@@ -91,5 +94,69 @@ export const mcpCheckAgainstDecisions = async (
       issue: d.issueKey,
       date: d.createdAt.slice(0, 10),
     })),
+  };
+};
+
+const validateRecordInput = ({ issueKey, text, reason }) => {
+  if (typeof issueKey !== 'string' || !ISSUE_KEY.test(issueKey)) {
+    return { error: 'Provide a valid Jira issue key.' };
+  }
+  if (typeof text !== 'string' || !text.trim()) {
+    return { error: 'Provide a non-empty decision text.' };
+  }
+  if (text.trim().length > MAX_TEXT) {
+    return { error: `Decision text must be at most ${MAX_TEXT} characters.` };
+  }
+  if (reason != null && typeof reason !== 'string') {
+    return { error: 'Reason must be a string.' };
+  }
+  if (typeof reason === 'string' && reason.trim().length > MAX_REASON) {
+    return { error: `Reason must be at most ${MAX_REASON} characters.` };
+  }
+  return { issueKey: issueKey.toUpperCase() };
+};
+
+// MCP tool record_decision: records an active mcp:-scoped decision after verifying browse + comment permissions.
+// D-9: MCP agents can only record new active decisions and never supersede existing decisions.
+export const mcpRecordDecision = async (
+  { projectKey, issueKey, accountId, text, reason },
+  { jira, store },
+) => {
+  const input = validateRecordInput({ issueKey, text, reason });
+  if (input.error) return { error: input.error };
+
+  const { project, error } = await resolveBrowsableProject({ projectKey, accountId }, jira);
+  if (error) return { error };
+
+  const issue = await jira.getIssue(input.issueKey);
+  if (!issue || issue.fields?.security || issue.fields?.project?.id !== project.id) {
+    return { error: 'There is no accessible issue with that key in this project.' };
+  }
+  if (!(await jira.canCommentUser(accountId, issue.key))) {
+    return { error: 'Caller does not have permission to comment on this issue.' };
+  }
+
+  const prepared = await prepareDecision(
+    { issueId: issue.id, accountId, text, reason, keyPrefix: 'mcp' },
+    {
+      jira: { getIssue: async () => issue },
+      user: { canComment: async () => true },
+      store,
+    },
+  );
+  if (!prepared) {
+    return { error: 'Unable to record decision.' };
+  }
+  const saved = prepared.status === 'active' ? prepared : { ...prepared, status: 'active' };
+  await store.set(saved.commentId, saved);
+
+  return {
+    decision: {
+      decision: saved.text,
+      reason: saved.reason ?? '',
+      status: saved.status,
+      issue: saved.issueKey,
+      date: saved.createdAt.slice(0, 10),
+    },
   };
 };

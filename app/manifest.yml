@@ -48,6 +48,7 @@ modules:
       tools:
         - get-decisions-for
         - check-against-decisions
+        - record-decision
   action:
     - key: list-decisions
       name: List decisions
@@ -105,6 +106,33 @@ modules:
           type: string
           required: false
           description: Comma-separated components associated with the planned work.
+    - key: record-decision
+      name: record_decision
+      function: mcp-record-decision
+      actionVerb: CREATE
+      description: >
+        Records a new active decision on a Jira issue in one project that the caller can comment on.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Key of the Jira project, such as DESIGN.
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Key of the Jira issue, such as DESIGN-12.
+        text:
+          title: Decision
+          type: string
+          required: true
+          description: Short statement of the decision made (up to 500 characters).
+        reason:
+          title: Reason
+          type: string
+          required: false
+          description: Optional explanation or rationale for the decision (up to 2000 characters).
   function:
     - key: on-list-decisions
       handler: index.onListDecisions
@@ -112,6 +140,8 @@ modules:
       handler: index.onMcpGetDecisionsFor
     - key: mcp-check-decisions
       handler: index.onMcpCheckAgainstDecisions
+    - key: mcp-record-decision
+      handler: index.onMcpRecordDecision
     - key: resolver
       handler: index.handler
     - key: on-comment
