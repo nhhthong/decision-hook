@@ -47,6 +47,7 @@ modules:
       name: Decision Hook MCP
       tools:
         - get-decisions-for
+        - check-against-decisions
   action:
     - key: list-decisions
       name: List decisions
@@ -72,11 +73,45 @@ modules:
           type: string
           required: true
           description: Key of the Jira project, such as DESIGN.
+    - key: check-against-decisions
+      name: check_against_decisions
+      function: mcp-check-decisions
+      actionVerb: GET
+      description: >
+        Checks planned work (summary, description, labels, or components) against active decisions in one Jira project that the caller can browse. Read only.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Key of the Jira project, such as DESIGN.
+        summary:
+          title: Summary
+          type: string
+          required: true
+          description: Short summary of the planned work.
+        description:
+          title: Description
+          type: string
+          required: false
+          description: Detailed description of the planned work.
+        labels:
+          title: Labels
+          type: string
+          required: false
+          description: Comma-separated labels associated with the planned work.
+        components:
+          title: Components
+          type: string
+          required: false
+          description: Comma-separated components associated with the planned work.
   function:
     - key: on-list-decisions
       handler: index.onListDecisions
     - key: mcp-get-decisions-for
       handler: index.onMcpGetDecisionsFor
+    - key: mcp-check-decisions
+      handler: index.onMcpCheckAgainstDecisions
     - key: resolver
       handler: index.handler
     - key: on-comment
