@@ -4,7 +4,7 @@
 **Parent:** ui-optional-m4
 **Requirements:** R8.1
 **Blocked by:** #49
-**Status:** ready
+**Status:** dropped
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/54
 **New infrastructure:** scopes `read:graph:issue:jira` and `read:graph:pull-request:external`
 **Files:** app/manifest.yml, app/src/handlers/graph.js, app/src/resolvers/index.js, app/src/frontend/index.jsx, app/test/graph.test.js
@@ -23,3 +23,5 @@
 ## Test plan (added by /dev:implement-ticket)
 
 ## Result
+
+Cancelled on 2026-12-20: #49 gave no-go (D-38). Requirement R8.1 is dropped with it; nothing else carried it. #55 no longer waits on it.
