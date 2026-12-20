@@ -2,7 +2,7 @@
 
 **Type:** task
 **Parent:** ui-optional-m4
-**Requirements:** R3.1, R3.2, R6.1, R7.1, R8.1
+**Requirements:** R3.1, R3.2, R6.1, R7.1
 **Blocked by:** #51, #52, #53
 **Status:** ready
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/55
