@@ -4,7 +4,7 @@
 **Parent:** ui-optional-m4
 **Requirements:** R7.1, R7.2
 **Blocked by:** #50
-**Status:** in-review
+**Status:** done
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/52
 **New infrastructure:** `llm` module (`main-llm`, model `claude`) and package `@forge/llm`
 **Files:** app/manifest.yml, app/package.json, app/src/domain/rerank.js, app/src/domain/check.js, app/src/handlers/issue.js, app/src/store/settings.js, app/src/resolvers/index.js, app/src/frontend/project.jsx, app/test/rerank.test.js, app/test/check.test.js
@@ -18,7 +18,7 @@
 - [x] Only the three rule candidates are sent; the viewer never sees model text, only the kept decisions
 - [x] One call per issue check with a hard timeout
 - [x] The switch is per site and default off
-- [ ] After the user adds a payment method (O-8) the same edit logs a successful call and the kept order follows the model
+- [x] After the user adds a payment method (O-8) the same edit logs a successful call and the kept order follows the model
 - [x] `@forge/llm` works from the trigger function, not only a resolver (checked on dev: N-38)
 
 ## Test plan (added by /dev:implement-ticket)
