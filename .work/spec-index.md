@@ -71,7 +71,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - core-m2 (#21): R11.1, R1.1, R1.2, R1.3, R2.1, R2.2, R2.3, R2.4, R4.4. cut (done). #22 comment capture shows on the issue panel. #24 possible conflicts. #25 Not a conflict. #23 Rovo agent lists decisions. #26 Record decision button. #27 Supersede active decision. #29 Hide restricted-comment decisions.
 - ai-mcp-m3 (#38): R4.1, R4.2, R4.3, R5.1, R5.2, R5.3, R5.4, R5.5, R5.6. cut (#39-#45 done; #45 verified 4-step MCP flow on dev site). #39 rovo:mcp and get_decisions_for. #40 check_against_decisions. #41 record_decision MCP. #42 Rovo why-answers. #43 Rovo record decision. #44 skill.md and Claude Code guide. #45 4-step MCP verification.
 - ui-optional-m4 (#48): R3.1, R3.2, R6.1, R7.1, R7.2, R8.1. cut. #49 Graph real-data spike. #50 project overview page. #51 seed and delete demo data. #52 LLM re-score with switch. #53 issue panel states. #54 Graph context (cancel if #49 says no). #55 walk the demo script. R9.1 dropped (D-16); R12.12 closed (O-8).
-- submission-m5-m7 (#63): R12.1, R12.2, R12.3, R12.4, R12.5, R12.6, R12.7, R12.8, R12.9, R12.10. cut. #64 MCP with Rovo off (O-6). #65 production deploy with final scopes. #66 Sharing link and second-site install. #67 English README. #68 Devpost texts. #69 video script. #70 submit and freeze. R10.8 stays with the user (O-3).
+- submission-m5-m7 (#63): R12.1, R12.2, R12.3, R12.4, R12.5, R12.6, R12.7, R12.8, R12.9, R12.10. cut. #64 MCP with Rovo off (O-6). #65 production deploy with final scopes. #66 Sharing link and second-site install. #67 English README. #68 Devpost texts. #69 video script. #70 submit and freeze. #72 move the panel to issueContext (D-37, blocks #65). R10.8 stays with the user (O-3).
 
 ## Open points
 - ✅ O-1: D-15.
@@ -82,7 +82,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - ⚠️ O-6: does MCP need Rovo enabled on the site? Owed by the agent (spike) since 2026-12-15; the check moved to M5 (D-14). Needed before R12.4.
 - ✅ O-7 (closed 2026-12-20): Devpost registration is done, as the user said in chat. Owed by the user since 2026-12-15.
 - ✅ O-8 (closed 2026-12-20): no warning shown in the console (Settings, Subscriptions, Payment methods); a Visa card was added and is linked to all 3 Forge App Hosting subscriptions (N-41). Owed by the user since 2026-12-17.
-- ⚠️ O-9: keep the panel as `jira:issuePanel`, which a person adds with the Apps button (N-5), or move to `jira:issueContext`, which the docs say shows by itself (not tried)? Owed by the user since 2026-12-17. Needed before R2.2 is shown to judges.
+- ✅ O-9 (closed 2026-12-20): D-37, move the panel to `jira:issueContext` (#72). Owed by the user since 2026-12-17.
 
 ## Decisions
 - D-1: rules pick candidates, Forge LLM judges. ADR: docs/adr/0001-two-stage-conflict-detection.md
