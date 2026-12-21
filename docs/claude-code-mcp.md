@@ -34,10 +34,10 @@ forge deploy -e production
 
 Site admins must allow the MCP tools before clients can call them:
 
-1. Open Atlassian Administration for your organization/site.
-2. Navigate to **Connected apps** (or **Apps** → **Connected apps**).
-3. Locate **Decision Hook** (app ID `0dcd08c0-3615-4179-ab9b-2a5dc1cbad37`).
-4. Enable the **Decision Hook MCP** tools (`get_decisions_for`, `check_against_decisions`, `record_decision`) for your users.
+1. Open Atlassian Administration for your organization.
+2. Open **Apps**, then **Sites**, choose your site, then **Connected apps**.
+3. Choose **decision-hook** (app ID `0dcd08c0-3615-4179-ab9b-2a5dc1cbad37`), then **Details**.
+4. Under **TOOLS**, turn on **Expose tools to MCP-compatible apps**, which enables the **Decision Hook MCP** tools (`get-decisions-for`, `check-against-decisions`, `record-decision`) for your users.
 
 ## 3. Connect Claude Code and complete OAuth consent
 
@@ -49,29 +49,31 @@ claude mcp add --transport http decision-hook https://mcp.atlassian.com/forge/0d
 
 Then start Claude Code (`claude`) and run `/mcp` (or trigger a tool call) to open the Atlassian OAuth consent flow in your browser. Sign in and approve access for your Jira site.
 
+The URL is the same for development and production. The site you choose at sign-in decides which installation you reach. Tool names carry a `_development` suffix on a development install and none on production.
+
 ## 4. Verify the 4-step workflow
 
 Run these four checks in Claude Code against a Jira project you can browse (e.g. `DESIGN`) and a test issue you can comment on (e.g. `DESIGN-12`):
 
-1. **List project decisions (`get_decisions_for`):**
-   Ask Claude Code to call `get_decisions_for` with `projectKey: "DESIGN"`.
+1. **List project decisions (`get-decisions-for`):**
+   Ask Claude Code to call `get-decisions-for` with `projectKey: "DESIGN"`.
    Confirm it returns the project's recorded decisions (or an empty list) and `incomplete` status.
 
-2. **Check planned work against active decisions (`check_against_decisions`):**
-   Ask Claude Code to call `check_against_decisions` with:
+2. **Check planned work against active decisions (`check-against-decisions`):**
+   Ask Claude Code to call `check-against-decisions` with:
    - `projectKey: "DESIGN"`
    - `summary`: short summary of planned work
    - Optional `description`, comma-separated `labels` (e.g. `"auth,api"`), and comma-separated `components` (e.g. `"backend"`)
    Confirm it returns matching active decisions under `matches`.
 
-3. **Record a new decision (`record_decision`):**
-   Ask Claude Code to call `record_decision` with:
+3. **Record a new decision (`record-decision`):**
+   Ask Claude Code to call `record-decision` with:
    - `projectKey: "DESIGN"`
    - `issueKey: "DESIGN-12"`
    - `text`: short decision statement (up to 500 characters)
    - Optional `reason`: rationale (up to 2000 characters)
    Confirm it succeeds and returns the recorded active decision.
-   *(Note: By rule D-9, `record_decision` only adds an active decision and cannot supersede existing decisions; only a person in the Jira issue panel UI can supersede a decision.)*
+   *(Note: By rule D-9, `record-decision` only adds an active decision and cannot supersede existing decisions; only a person in the Jira issue panel UI can supersede a decision.)*
 
-4. **Confirm persistence (`get_decisions_for`):**
-   Call `get_decisions_for` with `projectKey: "DESIGN"` again and verify the newly recorded decision appears with `status: "active"` (and is visible in the Decision Hook panel on `DESIGN-12`).
+4. **Confirm persistence (`get-decisions-for`):**
+   Call `get-decisions-for` with `projectKey: "DESIGN"` again and verify the newly recorded decision appears with `status: "active"` (and is visible in the Decision Hook panel on `DESIGN-12`).
