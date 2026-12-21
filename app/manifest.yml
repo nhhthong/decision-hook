@@ -1,12 +1,12 @@
 modules:
-  jira:issuePanel:
+  jira:issueContext:
     - key: decision-hook-panel
       resource: main
       resolver:
         function: resolver
       render: native
       title: Decision Hook
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      label: Decision Hook
   jira:projectPage:
     - key: decision-hook-project
       resource: project

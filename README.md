@@ -46,7 +46,7 @@ Atlassian Forge app for Jira that captures team decisions, flags issues that con
    forge install -e development
    ```
 
-   On an issue view, click **Apps** and select **Decision Hook** to open the panel.
+   Open an issue: the **Decision Hook** panel is in the right-hand column, under the other fields. No extra click is needed.
 
 ## Repository layout
 
