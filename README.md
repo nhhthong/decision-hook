@@ -6,13 +6,15 @@ Decision Hook is an Atlassian Forge app for Jira. It captures the decisions your
 - **Warn:** when an issue is created or edited, the panel lists active decisions it may conflict with. **Not a conflict** hides a pair for good.
 - **Ask:** the Decision Hook Rovo agent and three MCP tools read and record decisions from Rovo chat or Claude Code.
 
+**[Install Decision Hook on your Jira site](https://developer.atlassian.com/console/install/0dcd08c0-3615-4179-ab9b-2a5dc1cbad37?signature=AYABeCTXXacuCtCRASCx8HvzQKkAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB%2BfyXWNtXXMrdbbd2Yk%2BiKgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDN0WOeaXdyNWpbUYmgIBEIA7sFXi%2FETMVLk9%2B42J8KGjDpWxAHFJrwnS8qTCk0BOEIfaVl3v3YG%2FMmaAGDhBEd5f00PqlIsItUQ64pYAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFAm4%2BcqAi%2BDlU0GeWTx0%2BeAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMZnUIX5ASlTCVU9ZfAgEQgDvU1HxU91DxfcFBFsHJ8SFdIaiZYGVz8zfHhRn65Q2Uz5qJ65hQMkH6gby2TWRs6U2abtQjUSS1J3GMAAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAXyAqditEO5u0p4%2FpBJDzqwAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAypRwTp7TWU7jMZhJ8CARCAOwQbvU4Q2PR0XZldUNc9v8jWxbf0wyNGdqiRekeB3AOvtfaDaEtXOX8BUirppMwbj%2B7wB2e6jX4B6DDdAgAAAAAMAAAQAAAAAAAAAAAAAAAAAHZaVJE40D4d3WpNV4pfWKr%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJR0UYWokUO6Ro9bboiUvo7klaIJlBNQoglP4MzH6oHGvKu6v87G8NS2etfI3ovNeo%2B1lg6FWXHf3knjhprXZx7UMc%3D&product=jira)** (Sharing link; you must be a site admin)
+
 Category: Apps for Software Teams. Bonus entries: Best Agents (`rovo:agent`) and Best app with Atlassian MCP (`rovo:mcp`).
 
 ## Install
 
 You need a Jira Cloud site where you are a site admin.
 
-1. Open the install link from the Devpost submission. The link carries a signed token, so it is not stored in this public repository.
+1. Open the install link at the top of this page.
 2. Choose your Jira site and accept the permissions. The app asks for four scopes: `read:jira-work`, `write:jira-work`, `read:jira-user` and `storage:app`. It declares no external network access. See [PRIVACY.md](PRIVACY.md).
 3. Open any Jira issue. **Decision Hook** is in the right-hand column. On a fresh install the panel can start collapsed; click it once to expand.
 
