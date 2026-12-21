@@ -56,7 +56,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | R12.1 | milestone M5, production deploy | ✅ |
 | R12.2 | milestone M5, one "Sharing" install link | ✅ |
 | R12.3 | milestone M5, outsider installs on second site and runs demo | ✅ |
-| R12.4 | milestone M6, English README | ⚠️ O-6 |
+| R12.4 | milestone M6, English README | ✅ O-6 closed (D-39) |
 | R12.5 | spec §1.1, feature description and technology explanation | ✅ |
 | R12.6 | milestone M6, MCP and Agents bonus write-ups | ✅ |
 | R12.7 | spec §2.4 demo script + milestone M6/M7, public video under 5 minutes | ✅ |
@@ -79,7 +79,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - ⚠️ O-3: spec E0 tests an install on a second site; rule forbids creating an install link and milestone puts that test in M5. Which holds? Owed by the user since 2026-12-17. Needed before R10.8.
 - ✅ O-4: D-12.
 - ✅ O-5: D-13.
-- ⚠️ O-6: does MCP need Rovo enabled on the site? Owed by the agent (spike) since 2026-12-15; the check moved to M5 (D-14). Needed before R12.4.
+- ✅ O-6 closed 2026-12-21 (D-39): MCP tools work with Rovo blocked for Jira, checked with an existing authorization. README sentence: "The MCP tools do not need Rovo to be on for Jira; the Decision Hook Rovo agent does."
 - ✅ O-7 (closed 2026-12-20): Devpost registration is done, as the user said in chat. Owed by the user since 2026-12-15.
 - ✅ O-8 (closed 2026-12-20): no warning shown in the console (Settings, Subscriptions, Payment methods); a Visa card was added and is linked to all 3 Forge App Hosting subscriptions (N-41). Owed by the user since 2026-12-17.
 - ✅ O-9 (closed 2026-12-20): D-37, move the panel to `jira:issueContext` (#72). Owed by the user since 2026-12-17.
