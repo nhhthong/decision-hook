@@ -24,7 +24,7 @@ export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, chan
     (await decisions.listForProject(project.id)).filter((d) => !dismissed.has(d.commentId)),
   );
   // R7.1: before the check of the latest text below, so an edit made during the call is still caught.
-  const found = await rerank({ text }, candidates);
+  const found = await rerank({ text, projectId: project.id }, candidates);
 
   // An edit made while this run was reading has its own event, and that run writes.
   const latest = await jira.getIssueText(id);
