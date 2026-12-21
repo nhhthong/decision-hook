@@ -17,7 +17,7 @@
 
 - [x] The README starts with the install link and a three-line description
 - [x] The four-step MCP test and the Rovo sentence from #64 are in the README
-- [~] The demo steps match the script walked in #66
+- [x] The demo steps match the script walked in #66
 - [x] docs/claude-code-mcp.md and skill.md agree with the README on paths and tool names
 - [ ] The user reviews the text
 
@@ -31,6 +31,6 @@ Proof: the README steps and expected outputs are the ones run on vnj-ss in #66 (
 ASK: install link -> the README says the link is in the Devpost submission and does not print it: the repository is public and the link carries a signed token (N-54). The criterion "starts with the install link" is met in spirit only; the user may paste the link if they accept that.
 ASK: Rovo sentence -> "Verified with Rovo on", no claim about Rovo off (D-43, O-6 stays open; fallback in #64).
 ASK: tool names -> hyphenated, as the server lists them (get-decisions-for), not the underscore display names of the manifest.
-Not checked: the demo steps in "Try it" step 4 and 5 (comment capture and the Rovo agent chat) were not walked on vnj-ss; the user has not reviewed the text.
+Update 2026-12-21: "Try it" steps 4 and 5 (comment capture and the Rovo agent chat) were walked on vnj-ss, see N-56; both worked. Not checked: the user has not reviewed the text; the project page list on vnj-ss after the new comment.
 Applied: skip: review: docs only; skip: test-plan baseline: no code.
 ASK: install link (update 2026-12-21) -> the user sent the link and asked for it in the README; it is now the first line of README.md and Install step 1 (D-45). The earlier ASK about leaving it out no longer holds.
