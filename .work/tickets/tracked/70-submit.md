@@ -3,7 +3,7 @@
 **Type:** task
 **Parent:** submission-m5-m7
 **Requirements:** R12.8, R12.9, R12.10
-**Blocked by:** #66, #67, #68, #69
+**Blocked by:** #66, #67, #68
 **Status:** ready
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/70
 **New infrastructure:** none
