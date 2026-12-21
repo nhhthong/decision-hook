@@ -13,8 +13,13 @@ import ForgeReconciler, {
   Textfield,
   User,
 } from '@forge/react';
-import { invoke } from '@forge/bridge';
+import { events, invoke } from '@forge/bridge';
 import { EmptyState, ErrorState, Loading } from './states.jsx';
+
+// The triggers that capture a decision or find a conflict run a few seconds after the comment or the edit,
+// so the panel asks again a little later instead of waiting for a page reload.
+const RELOAD_AFTER_CHANGE_MS = [3000, 8000];
+const RELOAD_WHEN_EMPTY_MS = 6000;
 
 const Decision = ({ decision, supersededByText, onSupersede }) => {
   const [superseding, setSuperseding] = useState(false);
@@ -155,6 +160,25 @@ const App = () => {
     invoke('list').then(setData, () => setFailed(true));
   }, []);
   useEffect(load, [load]);
+  // A refresh keeps what is on screen when it fails.
+  const refresh = useCallback(() => invoke('list').then(setData, () => {}), []);
+  useEffect(() => {
+    const timers = [];
+    const subscription = events.on('JIRA_ISSUE_CHANGED', () => {
+      timers.push(...RELOAD_AFTER_CHANGE_MS.map((ms) => setTimeout(refresh, ms)));
+    });
+    return () => {
+      timers.forEach(clearTimeout);
+      subscription.then((s) => s.unsubscribe(), () => {});
+    };
+  }, [refresh]);
+  // A new issue gets its conflicts a moment after it is created, so a panel opened at once can look empty.
+  const empty = Boolean(data) && data.decisions.length === 0 && data.conflicts.length === 0;
+  useEffect(() => {
+    if (!empty) return undefined;
+    const timer = setTimeout(refresh, RELOAD_WHEN_EMPTY_MS);
+    return () => clearTimeout(timer);
+  }, [empty, refresh]);
   if (!data) {
     if (!failed) return <Loading label="Loading decisions" />;
     return (
