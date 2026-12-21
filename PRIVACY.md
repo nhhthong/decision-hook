@@ -30,7 +30,7 @@ With the switch off, no issue or decision text goes to an AI model.
 ## Who can see decisions
 
 - The panel, the project page and the Rovo agent show a decision only to a person who can see its source. A decision whose comment is restricted, or whose issue is secured or moved, is hidden from everyone who lacks access.
-- The MCP tools `get_decisions_for` and `check_against_decisions` check that the caller can browse the project, then apply the same rule. A tool result goes to the MCP client the caller connected (for example Claude Code or Rovo). That client's own privacy terms apply to it. The MCP switch (**Expose tools to MCP-compatible apps**) is off until a site admin turns it on.
+- The MCP tools `get-decisions-for` and `check-against-decisions` check that the caller can browse the project, then apply the same rule. A tool result goes to the MCP client the caller connected (for example Claude Code or Rovo). That client's own privacy terms apply to it. The MCP switch (**Expose tools to MCP-compatible apps**) is off until a site admin turns it on.
 
 ## Logs
 
