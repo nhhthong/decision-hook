@@ -35,7 +35,9 @@ Target length 4:40, hard limit 5:00. Narration is paced for easy listening (see 
 - Viewer is signed in as the second account, window 1920x1080, browser zoom 100%, dark theme off, notifications closed.
 - LLM re-score switch is off at the start of scene 3.
 - Claude Code is connected to the production server (`decision-hook-site2`) and the tools are enabled in Connected apps.
-- A terminal runs `forge logs -e production` for scene 3.
+- A terminal runs `forge logs -e production` for scene 3. The log line appears about 3 s after the issue is created.
+- Scene 5 runs in a clean demo folder that holds a tiny REST service and has only one MCP server, `decision-hook`, signed in to `vnj-ss`. Do not record inside this repository (see rehearsal notes).
+- Remove the three rehearsal issues SCRUM-23, SCRUM-24 and SCRUM-25 (they carry the PostgreSQL decision and two conflicts) and run **Delete demo data**, **Seed demo data** again. The user decides on the deletion.
 
 ## Scenes
 
@@ -55,7 +57,7 @@ Each quoted line is one audio clip.
 |---|---|
 | Create issue "Pick a database for orders". Cursor to the comment box, zoom, click. | "A decision starts as a normal comment." |
 | Type `Decision: Use PostgreSQL for the orders service`. Zoom on **Save**, click. | "Type Decision, a colon, then the choice." "Save it." |
-| Panel refreshes and shows the active decision with author and date. Zoom on the panel. | "The issue panel shows it as an active decision." "You see who decided, and when." |
+| Wait 3 s, reload the page (the panel does not refresh by itself, see rehearsal notes), scroll to the panel. Zoom on the active decision with author and date. | "The issue panel shows it as an active decision." "You see who decided, and when." |
 | Cursor passes over **Record decision**. | "You can also use the Record decision button." "Rovo and M C P can record decisions too." |
 
 ### 3. A new issue goes against a decision (1:10 to 2:30)
@@ -81,7 +83,7 @@ Each quoted line is one audio clip.
 
 | Screen | Narration |
 |---|---|
-| Terminal with Claude Code. Type: "Add an endpoint for partner orders. Check the team's decisions first." | "Coding agents don't read Jira." "Decision Hook gives them three tools over M C P." |
+| Terminal with Claude Code. Type: "Add an endpoint for partner orders, tracked in SCRUM-25. Check the team's decisions first, and record the decision you make." | "Coding agents don't read Jira." "Decision Hook gives them three tools over M C P." |
 | Claude Code calls `check-against-decisions`. Zoom on the returned match. | "Before writing code, Claude Code checks the task against the decisions." "It finds the rest decision." |
 | Claude Code answers that it will build a REST endpoint, then calls `record-decision` on the new issue. | "So it builds a rest endpoint." "Then it records what it chose." |
 | Cut to Jira, reload the issue, zoom on the new decision in the panel. | "A moment later, the decision appears in Jira." |
@@ -113,12 +115,22 @@ Scene 1 has little slack (28 s of speech in 30 s). The other scenes leave 10 to 
 
 ## Rehearsal notes
 
-To fill after the rehearsal on `vnj-ss`. Each failed step gets the owning ticket.
+Run on 2026-12-21 against `vnj-ss` (production 2.2.0), Rovo on, signed-in second account. Scene 5 ran as a headless Claude Code session. Every scene works end to end. These steps failed or need care:
 
-- Not run yet.
+| # | Scene | What happened | Owner |
+|---|---|---|---|
+| 1 | 2 | After saving a `Decision:` comment the panel still said "No decisions yet". The decision showed after a page reload (about 30 s later; the first look was 5 s after the save). The panel does not refresh by itself. | #22 and #53 (panel states). Not fixed here; the video reloads the page. |
+| 2 | 3 | The conflict card appeared on the new issue after opening it (16 s after creation). It needs a page load, not a live update. | Same as above |
+| 3 | 3 | Log line `LLM re-score kept 1 of 1 candidates` appeared in `forge logs -e production` 3 s after the issue was created, with the switch on. It keeps 1 of 1, so the video cannot show the model dropping a candidate. | None, works |
+| 4 | 4 | The Rovo agent answered "Why did we change the webhook retry?" correctly: reason, date, issue, and the decision it replaced. The full answer took about 20 s to stream. | None. Cut or speed up the wait in the edit. |
+| 5 | 5 | In this repository Claude Code tried the development server first (same URL, other site) and got "There is no project with that key that the caller can browse", then used `decision-hook-site2` and called `check-against-decisions` and `get-decisions-for`. It found the REST decision. It did not build or record anything, because this repo has no place for a partner orders endpoint. The run took 46 s. | Video setup, not the app. Use a clean demo folder with one server. |
+| 6 | all | Typing with no focused field sent the keys to Jira as shortcuts (`c` opened Create issue). The Create dialog moves its buttons when the assignee fills in. | Recording script: focus fields with selectors, not coordinates. |
+| 7 | 1 | The seed comment on the REST decision is authored by `decision-hook`, not by a person. The Decision Hook panel sits below Details, so it needs a scroll. | None. Add a scroll to the scene. |
+
+Not rehearsed: `record-decision` inside the Claude Code run (it ran earlier in #66, N-55), and the scene 6 README scroll.
 
 ## Open checks
 
-- Scene 3 needs a log line from production. `forge logs -e production` has not been tried for the LLM re-score line yet.
-- Scene 5 needs the real Claude Code run to behave as scripted. If it does not call `check-against-decisions` first, the prompt changes, not the screen.
+- Build the clean demo folder for scene 5 and run it once more with `record-decision`.
 - Voice terms: check the ElevenLabs plan allows the video's use before uploading.
+- The user approves the script.
