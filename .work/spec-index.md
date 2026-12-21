@@ -56,7 +56,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 | R12.1 | milestone M5, production deploy | ✅ |
 | R12.2 | milestone M5, one "Sharing" install link | ✅ |
 | R12.3 | milestone M5, outsider installs on second site and runs demo | ✅ |
-| R12.4 | milestone M6, English README | ⚠️ O-6 |
+| R12.4 | milestone M6, English README | ✅ O-6 closed 2026-12-21 (D-47) |
 | R12.5 | spec §1.1, feature description and technology explanation | ✅ |
 | R12.6 | milestone M6, MCP and Agents bonus write-ups | ✅ |
 | R12.7 | spec §2.4 demo script + milestone M6/M7, public video under 5 minutes | ✅ |
@@ -71,7 +71,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - core-m2 (#21): R11.1, R1.1, R1.2, R1.3, R2.1, R2.2, R2.3, R2.4, R4.4. cut (done). #22 comment capture shows on the issue panel. #24 possible conflicts. #25 Not a conflict. #23 Rovo agent lists decisions. #26 Record decision button. #27 Supersede active decision. #29 Hide restricted-comment decisions.
 - ai-mcp-m3 (#38): R4.1, R4.2, R4.3, R5.1, R5.2, R5.3, R5.4, R5.5, R5.6. cut (#39-#45 done; #45 verified 4-step MCP flow on dev site). #39 rovo:mcp and get_decisions_for. #40 check_against_decisions. #41 record_decision MCP. #42 Rovo why-answers. #43 Rovo record decision. #44 skill.md and Claude Code guide. #45 4-step MCP verification.
 - ui-optional-m4 (#48): R3.1, R3.2, R6.1, R7.1, R7.2, R8.1 (dropped, D-38). cut. #49 Graph real-data spike (done, no-go D-38). #50 project overview page. #51 seed and delete demo data. #52 LLM re-score with switch. #53 issue panel states. #54 Graph context (dropped, D-38). #55 walk the demo script. R9.1 dropped (D-16); R12.12 closed (O-8).
-- submission-m5-m7 (#63): R12.1, R12.2, R12.3, R12.4, R12.5, R12.6, R12.7, R12.8, R12.9, R12.10. cut. #64 MCP with Rovo off (O-6). #65 production deploy with final scopes (done, app 2.0.0). #66 Sharing link and second-site install. #67 English README. #68 Devpost texts. #69 video script. #70 submit and freeze. #72 move the panel to issueContext (D-37, blocks #65). R10.8 stays with the user (O-3).
+- submission-m5-m7 (#63): R12.1, R12.2, R12.3, R12.4, R12.5, R12.6, R12.7, R12.8, R12.9, R12.10. cut. #64 MCP with Rovo off (done, O-6 closed D-47). #65 production deploy with final scopes (done, app 2.3.0 N-59). #66 Sharing link and second-site install (done, vnj-ss N-54..N-56). #67 English README (done, D-45). #68 Devpost texts (open). #69 video script (dropped, D-46). #70 submit and freeze (open, blocked by #68 and video D-46). #72 move the panel to issueContext (done, N-45/N-47). R10.8 met by #66 (D-44).
 
 ## Open points
 - ✅ O-1: D-15.
@@ -79,7 +79,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - ✅ O-3 (closed 2026-12-21): D-44, the milestone holds: the second-site install test is #66 in M5. Owed by the user since 2026-12-17.
 - ✅ O-4: D-12.
 - ✅ O-5: D-13.
-- ⚠️ O-6: does MCP need Rovo enabled on the site? Reopened 2026-12-21 (D-40): the Rovo Blocklist does not turn Rovo off, so D-39 proved nothing. Needs a site without Rovo (second site, #66) or the README states only "verified with Rovo on". Needed before R12.4.
+- ✅ O-6 (closed 2026-12-21): D-47, user chose option (b) of D-40 (no test on a Rovo-off site); README.md states only "verified with Rovo on, not tested with Rovo off".
 - ✅ O-7 (closed 2026-12-20): Devpost registration is done, as the user said in chat. Owed by the user since 2026-12-15.
 - ✅ O-8 (closed 2026-12-20): no warning shown in the console (Settings, Subscriptions, Payment methods); a Visa card was added and is linked to all 3 Forge App Hosting subscriptions (N-41). Owed by the user since 2026-12-17.
 - ✅ O-9 (closed 2026-12-20): D-37, move the panel to `jira:issueContext` (#72). Owed by the user since 2026-12-17.
@@ -105,20 +105,21 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - D-18: in M2, development deploys run without asking.
 - D-19: "Not a conflict" is kept for any decision of the project; anyone who can view the issue may click.
 - D-20: the Rovo action reads Jira as the person asking.
-- D-21: the panel form needs the right to comment (#26, not merged).
+- D-21: the panel form needs the right to comment (#26).
+- D-22..D-47: recorded in `.work/notes.md`.
 
 ## Infrastructure
 | Component | First needed by | Status |
 |---|---|---|
 | Forge CLI and dev site | R10.1 | ready |
-| Forge app, Jira issue panel | R10.1 | built in spike/ (#5) and app/ (#22) |
-| rovo:mcp tool, production environment | R10.2 | built in spike/ (#6) and app/ (#39-#41); admin enables tools per installation |
+| Forge app, Jira issue panel | R10.1 | built in spike/ (#5) and app/ (#22, moved to issueContext #72) |
+| rovo:mcp tool, production environment | R10.2 | built in spike/ (#6) and app/ (#39-#41); verified on dev (#45) and vnj-ss (#66, N-55) |
 | Jira issue events trigger | R10.3 | built in spike/ (#7); comment trigger in app/ (#22), create and update in app/ (#24) |
-| Forge LLM | R10.4 | built in spike/ (#9) |
-| Teamwork Graph API | R10.5 | tried in spike/ (#10) |
-| Confluence module, custom entities | R10.6 | built in spike/ (#8); entities in app/ (#22, #24, #25) |
-| Rovo agent and actions | R4.1 | agent and list-decisions in app/ (#23) |
-| Second Atlassian site | R12.3 | not started; user prepares it |
+| Forge LLM | R10.4 | built in spike/ (#9) and app/ (#52, #81) |
+| Teamwork Graph API | R10.5 | tried in spike/ (#10), dropped (D-38) |
+| Confluence module, custom entities | R10.6 | built in spike/ (#8); Confluence dropped (D-16); entities in app/ (#22, #24, #25, #50) |
+| Rovo agent and actions | R4.1 | agent, list-decisions (#23) and record-issue-decision (#43) in app/ |
+| Second Atlassian site | R12.3 | ready: vnj-ss, production 2.3.0 installed via Sharing link (#66, N-54..N-59) |
 
 ## Out of scope
 - Confluence: F9 and the optional capture in F1 (D-16).
