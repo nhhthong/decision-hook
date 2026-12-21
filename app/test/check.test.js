@@ -116,7 +116,7 @@ test('the re-score sees the issue text and the rule candidates, and only its kep
     rerank: async (issue, candidates) => (seen.push({ issue, ids: candidates.map((d) => d.commentId) }), [candidates[1]]),
   });
   await checkIssue(created, f);
-  assert.deepEqual(seen, [{ issue: { text: 'Add MongoDB database for data\n' }, ids: ['d1', 'd2'] }]);
+  assert.deepEqual(seen, [{ issue: { text: 'Add MongoDB database for data\n', projectId: 'p1' }, ids: ['d1', 'd2'] }]);
   assert.deepEqual([...f.rows.keys()], ['d2']);
 });
 

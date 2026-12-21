@@ -52,31 +52,42 @@ const timeout = (ms) => {
   return { expired, stop: () => clearTimeout(timer) };
 };
 
+// D-42: a decision whose comment or issue was restricted after capture is not sent to the model.
+// A check that fails counts as not visible.
+const onlyVisible = async (candidates, visible) => {
+  const flags = await Promise.all(candidates.map((d) => visible(d).catch(() => false)));
+  return candidates.filter((_, i) => flags[i]);
+};
+
 // R7.1: the model may drop a candidate and order the rest; it never adds one.
 // The switch off, or any failure, gives the rules result: the candidates as they came.
-export const rerank = async (issue, candidates, { enabled, chat, timeoutMs }) => {
+export const rerank = async (issue, candidates, { enabled, visible, chat, timeoutMs }) => {
   if (candidates.length === 0) return candidates;
   const limit = timeout(timeoutMs);
   try {
     if (!(await enabled())) return candidates;
+    const allowed = await onlyVisible(candidates, visible);
+    // Counts only, never text: the log proves the filter ran (N-35).
+    if (allowed.length < candidates.length) console.log(`LLM re-score left out ${candidates.length - allowed.length} of ${candidates.length} candidates the viewer cannot see`);
+    if (allowed.length === 0) return allowed;
     const response = await Promise.race([
       chat({
         model: 'claude-haiku-5-5',
         max_completion_tokens: 400,
-        messages: [{ role: 'user', content: prompt(issue, candidates) }],
+        messages: [{ role: 'user', content: prompt(issue, allowed) }],
         tools: [TOOL],
         tool_choice: { type: 'function', function: { name: TOOL.function.name } },
       }),
       limit.expired,
     ]);
-    const scores = parse(response, candidates);
-    const kept = candidates
+    const scores = parse(response, allowed);
+    const kept = allowed
       .map((decision, index) => ({ decision, index, row: scores.find((s) => s.id === decision.commentId) }))
       .filter((c) => c.row.conflict)
       .sort((a, b) => b.row.score - a.row.score || a.index - b.index)
       .map((c) => c.decision);
     // A success logs a line too: without it the log cannot tell a model answer from no call (N-35).
-    console.log(`LLM re-score kept ${kept.length} of ${candidates.length} candidates`);
+    console.log(`LLM re-score kept ${kept.length} of ${allowed.length} candidates`);
     return kept;
   } catch (error) {
     console.warn(`LLM re-score failed, rules result kept: ${error.message}`);
