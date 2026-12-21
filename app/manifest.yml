@@ -7,6 +7,7 @@ modules:
       render: native
       title: Decision Hook
       label: Decision Hook
+      icon: resource:icons;decision-hook.svg
   jira:projectPage:
     - key: decision-hook-project
       resource: project
@@ -196,6 +197,8 @@ resources:
     path: src/frontend/index.jsx
   - key: project
     path: src/frontend/project.jsx
+  - key: icons
+    path: icons
 permissions:
   scopes:
     - read:jira-work
