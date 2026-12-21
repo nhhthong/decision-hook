@@ -31,13 +31,12 @@ Target length 4:40, hard limit 5:00. Narration is paced for easy listening (see 
 
 ## Setup before recording
 
-- Project `SCRUM` on `vnj-ss` holds only the seed data. Done on 2026-12-21: **Delete demo data**, then **Seed demo data**, which created SCRUM-20, SCRUM-21 and SCRUM-22. The test decisions from the MCP check went with the old issues. Reseed again before the final take if a rehearsal adds data.
+- Project `SCRUM` on `vnj-ss` holds only the seed data: SCRUM-20 (REST decision), SCRUM-21 (webhook retry, one decision superseded) and SCRUM-22 (the conflict). Cleaned on 2026-12-21 (N-60): the rehearsal issues were deleted. New issues in the take get the next keys, from SCRUM-26. Rerun **Delete demo data** then **Seed demo data** only if a later rehearsal adds data.
 - Viewer is signed in as the second account, window 1920x1080, browser zoom 100%, dark theme off, notifications closed.
 - LLM re-score switch is off at the start of scene 3.
 - Claude Code is connected to the production server (`decision-hook-site2`) and the tools are enabled in Connected apps.
 - A terminal runs `forge logs -e production` for scene 3. The log line appears about 3 s after the issue is created.
 - Scene 5 runs in a clean demo folder that holds a tiny REST service and has only one MCP server, `decision-hook`, signed in to `vnj-ss`. Do not record inside this repository (see rehearsal notes).
-- Remove the three rehearsal issues SCRUM-23, SCRUM-24 and SCRUM-25 (they carry two test decisions and two conflicts) and run **Delete demo data**, **Seed demo data** again. The user decides on the deletion.
 
 ## Scenes
 
