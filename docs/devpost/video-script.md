@@ -1,6 +1,6 @@
 # Decision Hook: demo video script
 
-Target length 4:40, hard limit 5:00. English narration, no music. Recorded on the second site (`vnj-ss`, production 2.2.0), so the video shows what a judge installs.
+Target length 4:40, hard limit 5:00. Narration is paced for easy listening (see Voice and pace). English narration, no music. Recorded on the second site (`vnj-ss`, production 2.2.0), so the video shows what a judge installs.
 
 ## Style
 
@@ -9,6 +9,18 @@ Target length 4:40, hard limit 5:00. English narration, no music. Recorded on th
 - Zoom: about 0.5 s before each click the view eases in to 1.25x, centred on the target. It eases back 0.4 s after the click.
 - A soft click sound plays on every mouse press. It is generated with `ffmpeg` (a 40 ms sine burst), so no licensed audio is used.
 - No music, no logos or intro cards from other brands. Only the products' own screens appear (Jira, Rovo, a terminal).
+
+## Voice and pace
+
+- Pace: about 125 words per minute, slower than normal speech. Set the ElevenLabs voice speed to 0.9 to 0.95 and listen before accepting a take.
+- One sentence per audio clip, 14 words at most. Clips are generated one by one, so the gap between sentences is set by the timeline, not by the voice.
+- Gaps: 0.5 s between sentences, 0.8 s between scene beats, and no speech while a page loads.
+- Voice: calm and warm, a conversational narrator, not an announcer. Neutral English accent. Try two voices on scene 1 and pick one.
+- Settings to start from: stability 0.55, similarity 0.75, style 0 to 0.15. Raise stability if the voice sounds unsteady between clips.
+- Stress the key noun in each sentence (decision, conflict, tools), and let the voice drop a little on the last word.
+- Plain words and short sentences. Tool names are spoken as plain words ("check against decisions").
+- Acronyms are written with spaces in the text sent to the voice, so they are spelled out: "M C P", "L L M". "REST" is read as the word "rest", and "GraphQL" as "graph Q L".
+- The screen leads the voice. The action lands about 0.3 s before the word that names it, and the voice waits while the page changes.
 
 ## How voice and screen stay in step
 
@@ -19,7 +31,7 @@ Target length 4:40, hard limit 5:00. English narration, no music. Recorded on th
 
 ## Setup before recording
 
-- Project `SCRUM` on `vnj-ss` holds only the seed data (SCRUM-4, 5, 6). The test decisions from the MCP check are gone. This needs **Delete demo data**, then **Seed demo data**. Deleting is the user's call.
+- Project `SCRUM` on `vnj-ss` holds only the seed data. Done on 2026-12-21: **Delete demo data**, then **Seed demo data**, which created SCRUM-20, SCRUM-21 and SCRUM-22. The test decisions from the MCP check went with the old issues. Reseed again before the final take if a rehearsal adds data.
 - Viewer is signed in as the second account, window 1920x1080, browser zoom 100%, dark theme off, notifications closed.
 - LLM re-score switch is off at the start of scene 3.
 - Claude Code is connected to the production server (`decision-hook-site2`) and the tools are enabled in Connected apps.
@@ -27,76 +39,77 @@ Target length 4:40, hard limit 5:00. English narration, no music. Recorded on th
 
 ## Scenes
 
-### 1. The problem (0:00 to 0:25)
+Each quoted line is one audio clip.
+
+### 1. The problem (0:00 to 0:30)
 
 | Screen | Narration |
 |---|---|
-| Open SCRUM-4. Cursor drifts to the comment "Decision: Use REST, not GraphQL, for the public partner API". Slow zoom to 1.15x. | "Teams decide things in Jira comments, then forget them." |
-| Hold on the comment. | "Months later someone proposes the opposite, or a coding agent writes it. Nobody remembers why we chose REST over GraphQL." |
-| Cut to the issue panel on the right, Decision Hook visible. | "Decision Hook is a Forge app that keeps those decisions where the work happens, and warns when new work goes against them." |
+| Open the issue that holds the REST decision (SCRUM-4 in the first seed, SCRUM-20 after the reseed). Cursor drifts to the comment "Decision: Use REST, not GraphQL, for the public partner API". Slow zoom to 1.15x. | "Teams decide things in Jira comments." "Then they forget." |
+| Hold on the comment. | "Months later, someone proposes the opposite." "Or a coding agent builds it." "Nobody remembers why we chose rest over graph Q L." |
+| Move to the issue panel on the right, Decision Hook visible. | "Decision Hook keeps those decisions where the work happens." "And it warns you when new work goes against them." |
 
-### 2. Capture a decision (0:25 to 1:05)
+### 2. Capture a decision (0:30 to 1:10)
 
 | Screen | Narration |
 |---|---|
-| Create issue "Pick a database for orders". Cursor to the comment box, zoom, click. | "A decision starts as an ordinary comment." |
-| Type `Decision: Use PostgreSQL for the orders service`. Zoom on **Save**, click. | "Type Decision, a colon, and the choice. Save." |
-| Panel refreshes and shows the active decision with author and date. Zoom on the panel. | "The issue panel lists it as an active decision, with who decided and when." |
-| Cursor passes over **Record decision**. | "There is also a Record decision button, and the Rovo agent and MCP can record one too." |
+| Create issue "Pick a database for orders". Cursor to the comment box, zoom, click. | "A decision starts as a normal comment." |
+| Type `Decision: Use PostgreSQL for the orders service`. Zoom on **Save**, click. | "Type Decision, a colon, then the choice." "Save it." |
+| Panel refreshes and shows the active decision with author and date. Zoom on the panel. | "The issue panel shows it as an active decision." "You see who decided, and when." |
+| Cursor passes over **Record decision**. | "You can also use the Record decision button." "Rovo and M C P can record decisions too." |
 
-### 3. A new issue goes against a decision (1:05 to 2:25)
+### 3. A new issue goes against a decision (1:10 to 2:30)
 
 | Screen | Narration |
 |---|---|
 | Create issue "Expose orders through a GraphQL endpoint", label `api`. Click **Create**. | "Now someone files an issue that goes against it." |
-| Panel shows **Possible conflict** with the REST decision, its reason and author. Zoom on the card. | "Decision Hook compares it with the active decisions, using labels, components and keywords. The panel shows a possible conflict, with the decision, the reason and who made it." |
-| Cursor moves to **Not a conflict**, zoom, hover only, no click. | "For a false alarm, one click on Not a conflict hides that pair for good." |
-| Open the project page **Decision Hook**. Zoom on the switch **Re-score conflicts with an LLM**, click to turn it on. | "On the project page an admin can switch on an LLM re-score. It is off by default." |
-| Create a second issue "GraphQL gateway for mobile", then cut to the terminal running `forge logs -e production`. Zoom on the line `LLM re-score kept N of M candidates`. | "The app sends the top three candidates the viewer can see, plus the issue text, to the Claude model Atlassian hosts through the Forge LLM module. The model drops the ones that don't really conflict. Here the log shows how many it kept." |
-| Back to the project page, click the switch off. | "Turn it off and nothing leaves Jira." |
+| Panel shows **Possible conflict** with the REST decision, its reason and author. Zoom on the card. | "Decision Hook compares it with the active decisions." "It uses labels, components and keywords." "The panel shows a possible conflict." "You see the decision, the reason, and who made it." |
+| Cursor moves to **Not a conflict**, zoom, hover only, no click. | "For a false alarm, click Not a conflict." "That pair stays hidden." |
+| Open the project page **Decision Hook**. Zoom on the switch **Re-score conflicts with an LLM**, click to turn it on. | "On the project page, an admin can turn on an L L M re-score." "It is off by default." |
+| Create a second issue "GraphQL gateway for mobile", then cut to the terminal running `forge logs -e production`. Zoom on the line `LLM re-score kept N of M candidates`. | "With it on, the app sends the top three candidates to a Claude model hosted by Atlassian." "The model drops the ones that don't really conflict." "The log shows how many it kept." |
+| Back to the project page, click the switch off. | "Turn it off, and no text goes to a model." |
 
-### 4. Ask Rovo (2:25 to 3:05)
-
-| Screen | Narration |
-|---|---|
-| Click **Ask Rovo**, open the agent picker, choose **Decision Hook**. | "Decisions are also one question away in Rovo chat." |
-| Click the starter "What has this project decided?". Result lists decisions. Zoom on the first two. | "I pick the Decision Hook agent and ask what this project has decided. It lists them, with the issue, the date and the reason." |
-| Type "Why did we change the webhook retry?". Zoom on the answer. | "When a decision was replaced, it says so and names what replaced it." |
-
-### 5. Claude Code over MCP (3:05 to 4:10)
+### 4. Ask Rovo (2:30 to 3:05)
 
 | Screen | Narration |
 |---|---|
-| Terminal with Claude Code. Type: "Add an endpoint for partner orders. Check the team's decisions first." | "Coding agents don't read Jira. Decision Hook exposes three tools over MCP, so they can." |
-| Claude Code calls `check-against-decisions`. Zoom on the returned match. | "Before writing code, Claude Code calls check-against-decisions with the task, and gets back the REST-not-GraphQL decision." |
-| Claude Code answers that it will build a REST endpoint. | "So it builds a REST endpoint." |
-| Claude Code calls `record-decision` on the new issue. | "Then it calls record-decision to log what it chose." |
-| Cut to Jira, reload the issue, zoom on the new decision in the panel. | "A moment later the decision shows up in the Jira panel." |
-| Cut to Connected apps, the **Expose tools to MCP-compatible apps** switch. | "A site admin turns the tools on in Connected apps, and the tools run as the app, inside one project." |
+| Click **Ask Rovo**, open the agent picker, choose **Decision Hook**. | "You can also just ask." "In Rovo chat, I pick the Decision Hook agent." |
+| Click the starter "What has this project decided?". Result lists decisions. Zoom on the first two. | "I ask what this project has decided." "It lists each decision, with the issue, the date and the reason." |
+| Type "Why did we change the webhook retry?". Zoom on the answer. | "When a decision was replaced, it says so." "And it names what replaced it." |
 
-### 6. Close (4:10 to 4:40)
+### 5. Claude Code over MCP (3:05 to 4:05)
 
 | Screen | Narration |
 |---|---|
-| README top, cursor on the install link. | "Decision Hook runs on Forge with no external network calls and four scopes. Data is stored per site." |
-| Scroll to the Forge modules table, slow zoom on it. | "It uses an issue panel, a project page, triggers, the LLM module, a Rovo agent and a Rovo MCP server." |
-| Back to the issue panel. | "Install it from the link in the README, and the next time someone asks why, the answer is already there." |
+| Terminal with Claude Code. Type: "Add an endpoint for partner orders. Check the team's decisions first." | "Coding agents don't read Jira." "Decision Hook gives them three tools over M C P." |
+| Claude Code calls `check-against-decisions`. Zoom on the returned match. | "Before writing code, Claude Code checks the task against the decisions." "It finds the rest decision." |
+| Claude Code answers that it will build a REST endpoint, then calls `record-decision` on the new issue. | "So it builds a rest endpoint." "Then it records what it chose." |
+| Cut to Jira, reload the issue, zoom on the new decision in the panel. | "A moment later, the decision appears in Jira." |
+| Cut to Connected apps, the **Expose tools to MCP-compatible apps** switch. | "A site admin turns the tools on in Connected apps." "They run as the app, inside one project." |
+
+### 6. Close (4:05 to 4:40)
+
+| Screen | Narration |
+|---|---|
+| README top, cursor on the install link. | "Decision Hook runs on Forge." "It makes no external network calls, and asks for four scopes." |
+| Scroll to the Forge modules table, slow zoom on it. | "It uses an issue panel, a project page, triggers, the L L M module, a Rovo agent, and an M C P server." |
+| Back to the issue panel. | "Install it from the link in the README." "Next time someone asks why, the answer is already there." |
 
 ## Length check
 
-Spoken at 150 words per minute, plus the time actions need. Update after the final wording.
+Speech time is words at 125 per minute plus 0.5 s after every sentence. The windows are the scene lengths in the headings.
 
-| Scene | Window | Narration words | Speech at 150 wpm |
-|---|---|---|---|
-| 1 | 0:25 | 51 | 0:20 |
-| 2 | 0:40 | 46 | 0:18 |
-| 3 | 1:20 | 119 | 0:48 |
-| 4 | 0:40 | 46 | 0:18 |
-| 5 | 1:05 | 77 | 0:31 |
-| 6 | 0:30 | 58 | 0:23 |
-| Total | 4:40 | 397 | 2:39 |
+| Scene | Window | Words | Sentences | Speech time |
+|---|---|---|---|---|
+| 1 | 0:30 | 50 | 7 | 0:28 |
+| 2 | 0:40 | 48 | 7 | 0:27 |
+| 3 | 1:20 | 113 | 13 | 1:01 |
+| 4 | 0:35 | 47 | 6 | 0:26 |
+| 5 | 1:00 | 69 | 9 | 0:38 |
+| 6 | 0:35 | 57 | 5 | 0:30 |
+| Total | 4:40 | 384 | 47 | 3:28 |
 
-The windows leave about two minutes for cursor moves, typing and page loads. If the rehearsal shows the actions run shorter, shrink the windows and the video gets shorter, not the narration.
+Scene 1 has little slack (28 s of speech in 30 s). The other scenes leave 10 to 40 s for cursor moves, typing and page loads. If a rehearsal shows the actions are shorter, shrink the windows; the video gets shorter and the narration stays the same.
 
 ## Rehearsal notes
 
