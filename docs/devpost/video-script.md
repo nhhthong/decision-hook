@@ -1,6 +1,6 @@
 # Decision Hook: demo video script
 
-Target length 4:40, hard limit 5:00. Narration is paced for easy listening (see Voice and pace). English narration, no music. Recorded on the second site (`vnj-ss`, production 2.2.0), so the video shows what a judge installs.
+Target length 4:40, hard limit 5:00. Narration is paced for easy listening (see Voice and pace). English narration, no music. Recorded on the second site (`vnj-ss`, production 2.3.0), so the video shows what a judge installs.
 
 ## Style
 
@@ -37,7 +37,7 @@ Target length 4:40, hard limit 5:00. Narration is paced for easy listening (see 
 - Claude Code is connected to the production server (`decision-hook-site2`) and the tools are enabled in Connected apps.
 - A terminal runs `forge logs -e production` for scene 3. The log line appears about 3 s after the issue is created.
 - Scene 5 runs in a clean demo folder that holds a tiny REST service and has only one MCP server, `decision-hook`, signed in to `vnj-ss`. Do not record inside this repository (see rehearsal notes).
-- Remove the three rehearsal issues SCRUM-23, SCRUM-24 and SCRUM-25 (they carry the PostgreSQL decision and two conflicts) and run **Delete demo data**, **Seed demo data** again. The user decides on the deletion.
+- Remove the three rehearsal issues SCRUM-23, SCRUM-24 and SCRUM-25 (they carry two test decisions and two conflicts) and run **Delete demo data**, **Seed demo data** again. The user decides on the deletion.
 
 ## Scenes
 
@@ -57,7 +57,7 @@ Each quoted line is one audio clip.
 |---|---|
 | Create issue "Pick a database for orders". Cursor to the comment box, zoom, click. | "A decision starts as a normal comment." |
 | Type `Decision: Use PostgreSQL for the orders service`. Zoom on **Save**, click. | "Type Decision, a colon, then the choice." "Save it." |
-| Wait 3 s, reload the page (the panel does not refresh by itself, see rehearsal notes), scroll to the panel. Zoom on the active decision with author and date. | "The issue panel shows it as an active decision." "You see who decided, and when." |
+| Wait about 6 s. The panel refreshes by itself (production 2.3.0). Zoom on the active decision with author and date. | "The issue panel shows it as an active decision." "You see who decided, and when." |
 | Cursor passes over **Record decision**. | "You can also use the Record decision button." "Rovo and M C P can record decisions too." |
 
 ### 3. A new issue goes against a decision (1:10 to 2:30)
@@ -115,12 +115,12 @@ Scene 1 has little slack (28 s of speech in 30 s). The other scenes leave 10 to 
 
 ## Rehearsal notes
 
-Run on 2026-12-21 against `vnj-ss` (production 2.2.0), Rovo on, signed-in second account. Scene 5 ran as a headless Claude Code session. Every scene works end to end. These steps failed or need care:
+Run on 2026-12-21 against `vnj-ss` (production 2.2.0; findings 1 and 2 were fixed in 2.3.0 afterwards), Rovo on, signed-in second account. Scene 5 ran as a headless Claude Code session. Every scene works end to end. These steps failed or need care:
 
 | # | Scene | What happened | Owner |
 |---|---|---|---|
-| 1 | 2 | After saving a `Decision:` comment the panel still said "No decisions yet". The decision showed after a page reload (about 30 s later; the first look was 5 s after the save). The panel does not refresh by itself. | #22 and #53 (panel states). Not fixed here; the video reloads the page. |
-| 2 | 3 | The conflict card appeared on the new issue after opening it (16 s after creation). It needs a page load, not a live update. | Same as above |
+| 1 | 2 | On 2.2.0 the panel kept "No decisions yet" after a `Decision:` comment until a page reload. Fixed in 2.3.0 (PR #95, N-58, N-59): with the panel open, the decision shows about 5 s after the comment. Checked on `vnj-ss`. | Fixed |
+| 2 | 3 | On 2.2.0 the conflict card showed after the issue page loaded (16 s after creation). On 2.3.0 an empty panel also reloads once after 6 s. The reload path was not isolated. | Fixed, not isolated |
 | 3 | 3 | Log line `LLM re-score kept 1 of 1 candidates` appeared in `forge logs -e production` 3 s after the issue was created, with the switch on. It keeps 1 of 1, so the video cannot show the model dropping a candidate. | None, works |
 | 4 | 4 | The Rovo agent answered "Why did we change the webhook retry?" correctly: reason, date, issue, and the decision it replaced. The full answer took about 20 s to stream. | None. Cut or speed up the wait in the edit. |
 | 5 | 5 | In this repository Claude Code tried the development server first (same URL, other site) and got "There is no project with that key that the caller can browse", then used `decision-hook-site2` and called `check-against-decisions` and `get-decisions-for`. It found the REST decision. It did not build or record anything, because this repo has no place for a partner orders endpoint. The run took 46 s. | Video setup, not the app. Use a clean demo folder with one server. |
