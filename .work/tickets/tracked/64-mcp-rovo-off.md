@@ -4,7 +4,7 @@
 **Parent:** submission-m5-m7
 **Requirements:** R12.4, R0.11
 **Blocked by:** None (can start immediately)
-**Status:** waiting
+**Status:** done
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/64
 **New infrastructure:** none
 **Files:** .work/notes.md, .work/spec-index.md
@@ -17,7 +17,7 @@
 
 - [ ] With Rovo off on the dev site, the result of each of the 4 steps (deploy, enable tools in Connected apps, OAuth, call a tool) is recorded as a D-n line
 - [ ] The Rovo-off setting is changed back, or the line says it was left off
-- [ ] O-6 is closed in the spec index and names the sentence the README will use
+- [x] O-6 is closed in the spec index and names the sentence the README will use
 
 ## Test plan (added by /dev:implement-ticket)
 
@@ -32,3 +32,5 @@ Applied: skip: test-plan: spike with notes as proof; skip: review: no code.
 
 
 Correction 2026-12-21 (D-40): the answer above is withdrawn. The Rovo Blocklist did not turn Rovo off (the Rovo agent still answered 7 min after the block), so the calls ran with Rovo on. Verdict: NOT VERIFIED. Jira was removed from the Blocklist again. Waiting on the user: choose (a) test on a second site with no Rovo (#66) or (b) README says "verified with Rovo on" only.
+
+Closed 2026-12-21 (D-47): the user chose option (b) — no test on a Rovo-off site. README.md ("Does it need Rovo?") already states only what is verified ("It was verified with Rovo on... It was not tested with Rovo off, so this README makes no claim about that case."). O-6 closed in `.work/spec-index.md`.
