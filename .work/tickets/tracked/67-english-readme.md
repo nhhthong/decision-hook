@@ -33,3 +33,4 @@ ASK: Rovo sentence -> "Verified with Rovo on", no claim about Rovo off (D-43, O-
 ASK: tool names -> hyphenated, as the server lists them (get-decisions-for), not the underscore display names of the manifest.
 Not checked: the demo steps in "Try it" step 4 and 5 (comment capture and the Rovo agent chat) were not walked on vnj-ss; the user has not reviewed the text.
 Applied: skip: review: docs only; skip: test-plan baseline: no code.
+ASK: install link (update 2026-12-21) -> the user sent the link and asked for it in the README; it is now the first line of README.md and Install step 1 (D-45). The earlier ASK about leaving it out no longer holds.
