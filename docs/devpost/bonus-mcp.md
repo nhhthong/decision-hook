@@ -32,7 +32,7 @@ The server registers three Forge actions as MCP tools:
 4. Start `claude`, run `/mcp`, choose `decision-hook`, click **Authenticate**, sign in, and pick your Jira site.
 5. Run the four-step check (replacing `SCRUM` and `SCRUM-6` with your project key and a seeded issue key):
    - Call `get-decisions-for` with `projectKey: "SCRUM"` -> returns the seeded active and superseded decisions with `"incomplete": false`.
-   - Call `check-against-decisions` with `projectKey: "SCRUM"` and `summary: "Add a GraphQL endpoint for orders"` -> returns the active decision *"Use REST, not GraphQL, for the public partner API"*.
+   - Call `check-against-decisions` with `projectKey: "SCRUM"`, `summary: "Add a GraphQL endpoint for partner API"` (or `labels: "api"`) -> returns the active decision *"Use REST, not GraphQL, for the public partner API"*.
    - Call `record-decision` with `projectKey: "SCRUM"`, `issueKey: "SCRUM-6"`, and a short `text` -> returns the new decision with `status: "active"`.
    - Call `get-decisions-for` again -> the new decision appears in the MCP output and in that issue's Decision Hook panel in Jira.
 

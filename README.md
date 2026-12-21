@@ -54,7 +54,7 @@ The URL is the same for every environment; the site you pick at sign-in decides 
 Seed the demo data first. Use your project's key for `SCRUM` and any issue you can comment on for `SCRUM-6`. Ask Claude Code to:
 
 1. Call `get-decisions-for` with `projectKey` `SCRUM`. You should see the seeded decisions, each with a `status`, and `"incomplete": false`.
-2. Call `check-against-decisions` with `projectKey` `SCRUM` and `summary` `Add a GraphQL endpoint for orders`. It should match "Use REST, not GraphQL, for the public partner API".
+2. Call `check-against-decisions` with `projectKey` `SCRUM`, `summary` `Add a GraphQL endpoint for partner API` (or `labels` `api`). It should match "Use REST, not GraphQL, for the public partner API".
 3. Call `record-decision` with `projectKey` `SCRUM`, `issueKey` `SCRUM-6` and a short `text`. It returns the new decision with `status` `active`.
 4. Call `get-decisions-for` again. The new decision is in the list and in that issue's panel.
 
