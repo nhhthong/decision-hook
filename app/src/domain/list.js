@@ -28,21 +28,32 @@ export const collectProjectDecisions = async (projectId, { decisions, jira }) =>
   };
 };
 
+// A decision as Rovo, MCP and the project page show it.
+export const decisionSummary = (d) => ({
+  decision: d.text,
+  reason: d.reason ?? '',
+  issue: d.issueKey,
+  date: d.createdAt.slice(0, 10),
+});
+
 export const formatDecisions = (items) => {
   const byId = new Map(items.map((x) => [x.commentId, x]));
   return items.map((d) => {
     const replacement = d.supersededBy ? byId.get(d.supersededBy) : null;
     return {
-      decision: d.text,
-      reason: d.reason ?? '',
+      ...decisionSummary(d),
       status: d.status,
-      issue: d.issueKey,
-      date: d.createdAt.slice(0, 10),
       ...(d.supersededBy && {
         supersededBy: replacement ? `${replacement.text} (${replacement.issueKey})` : 'another decision',
       }),
     };
   });
+};
+
+// The answer of the Rovo action and the MCP tool get_decisions_for.
+export const projectDecisions = async (project, deps) => {
+  const { items, incomplete } = await collectProjectDecisions(project.id, deps);
+  return { project: project.key, decisions: formatDecisions(items), incomplete };
 };
 
 // The Rovo action. projectKey comes from the model, so jira here reads as the person asking.
@@ -52,10 +63,5 @@ export const listDecisions = async ({ projectKey }, { decisions, jira }) => {
   const project = await jira.getProject(projectKey.toUpperCase());
   if (!project) return 'There is no project with that key that this person can browse.';
 
-  const { items, incomplete } = await collectProjectDecisions(project.id, { decisions, jira });
-  return {
-    project: project.key,
-    decisions: formatDecisions(items),
-    incomplete,
-  };
+  return projectDecisions(project, { decisions, jira });
 };

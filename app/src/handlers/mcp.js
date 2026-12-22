@@ -1,8 +1,7 @@
 import { mcpCheckAgainstDecisions, mcpGetDecisionsFor, mcpRecordDecision } from '../domain/mcp.js';
 import { decisionStore } from '../store/decisions.js';
+import { callerId } from './caller.js';
 import { jira } from './jira.js';
-
-const callerId = (context) => context?.accountId ?? context?.principal?.accountId;
 const toList = (value) =>
   typeof value === 'string'
     ? value

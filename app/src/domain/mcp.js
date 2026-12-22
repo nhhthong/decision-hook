@@ -1,7 +1,7 @@
 import { findCandidates } from './candidates.js';
-import { PROJECT_KEY, collectProjectDecisions, formatDecisions } from './list.js';
-import { ISSUE_KEY, MAX_REASON, MAX_TEXT, prepareDecision } from './record.js';
-import { sourceVisible } from './visible.js';
+import { PROJECT_KEY, decisionSummary, projectDecisions } from './list.js';
+import { ISSUE_KEY, limitError, recordChecked } from './record.js';
+import { visibleOrHidden } from './visible.js';
 
 const resolveBrowsableProject = async ({ projectKey, accountId }, jira) => {
   if (typeof accountId !== 'string' || !accountId.trim()) {
@@ -48,12 +48,7 @@ export const mcpGetDecisionsFor = async ({ projectKey, accountId }, { decisions,
   const { project, error } = await resolveBrowsableProject({ projectKey, accountId }, jira);
   if (error) return { error };
 
-  const { items, incomplete } = await collectProjectDecisions(project.id, { decisions, jira });
-  return {
-    project: project.key,
-    decisions: formatDecisions(items),
-    incomplete,
-  };
+  return projectDecisions(project, { decisions, jira });
 };
 
 // MCP tool check_against_decisions: runs asApp() after verifying the caller can browse the project.
@@ -68,9 +63,7 @@ export const mcpCheckAgainstDecisions = async (
   if (error) return { error };
 
   const active = (await decisions.listForProject(project.id)).filter((d) => d.status === 'active');
-  const visible = await Promise.all(
-    active.map((d) => sourceVisible(d, project.id, jira).catch(() => false)),
-  );
+  const visible = await Promise.all(active.map((d) => visibleOrHidden(d, project.id, jira)));
   const visibleMatches = findCandidates(
     { id: '', text: input.text, labels: input.labels, components: input.components },
     active.filter((_, i) => visible[i]),
@@ -78,12 +71,7 @@ export const mcpCheckAgainstDecisions = async (
 
   return {
     project: project.key,
-    matches: visibleMatches.map((d) => ({
-      decision: d.text,
-      reason: d.reason ?? '',
-      issue: d.issueKey,
-      date: d.createdAt.slice(0, 10),
-    })),
+    matches: visibleMatches.map(decisionSummary),
   };
 };
 
@@ -94,15 +82,8 @@ const validateRecordInput = ({ issueKey, text, reason }) => {
   if (typeof text !== 'string' || !text.trim()) {
     return { error: 'Provide a non-empty decision text.' };
   }
-  if (text.trim().length > MAX_TEXT) {
-    return { error: `Decision text must be at most ${MAX_TEXT} characters.` };
-  }
-  if (reason != null && typeof reason !== 'string') {
-    return { error: 'Reason must be a string.' };
-  }
-  if (typeof reason === 'string' && reason.trim().length > MAX_REASON) {
-    return { error: `Reason must be at most ${MAX_REASON} characters.` };
-  }
+  const limit = limitError(text, reason);
+  if (limit) return { error: limit };
   return { issueKey: issueKey.toUpperCase() };
 };
 
@@ -126,26 +107,9 @@ export const mcpRecordDecision = async (
     return { error: 'Caller does not have permission to comment on this issue.' };
   }
 
-  const prepared = await prepareDecision(
-    { issueId: issue.id, accountId, text, reason, keyPrefix: 'mcp' },
-    {
-      jira: { getIssue: async () => issue },
-      user: { canComment: async () => true },
-      store,
-    },
-  );
-  if (!prepared) {
+  const saved = await recordChecked(issue, { accountId, text, reason, keyPrefix: 'mcp' }, store);
+  if (!saved) {
     return { error: 'Unable to record decision.' };
   }
-  await store.set(prepared.commentId, prepared);
-
-  return {
-    decision: {
-      decision: prepared.text,
-      reason: prepared.reason ?? '',
-      status: prepared.status,
-      issue: prepared.issueKey,
-      date: prepared.createdAt.slice(0, 10),
-    },
-  };
+  return { decision: { ...decisionSummary(saved), status: saved.status } };
 };

@@ -11,6 +11,13 @@ const client = (as) => {
     if (!response.ok) throw new Error(`Jira answered ${response.status}`);
     return response.status === 204 ? null : response.json();
   };
+  // The caller's own permission (asApp: the app's; asUser: the person's).
+  const mine = async (path, permission) => Boolean((await read(path))?.permissions?.[permission]?.havePermission);
+  // Another account's permission: the search lists the account only when it holds it.
+  const theirs = async (accountId, path) => {
+    const users = await read(path);
+    return Boolean(Array.isArray(users) && users.some((u) => u.accountId === accountId));
+  };
   const send = (path, method, body) =>
     read(path, { method, headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
   return {
@@ -28,22 +35,13 @@ const client = (as) => {
     getIssue: (issueId) => read(route`/rest/api/3/issue/${issueId}?fields=project,labels,components,security`),
     getIssueText: (issueId) =>
       read(route`/rest/api/3/issue/${issueId}?fields=project,labels,components,security,summary,description`),
-    canComment: async (issueId) =>
-      Boolean((await read(route`/rest/api/3/mypermissions?issueId=${issueId}&permissions=ADD_COMMENTS`))?.permissions?.ADD_COMMENTS?.havePermission),
-    canAdminister: async (projectKey) =>
-      Boolean((await read(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=ADMINISTER_PROJECTS`))?.permissions?.ADMINISTER_PROJECTS?.havePermission),
-    canBrowseProject: async (accountId, projectKey) => {
-      const users = await read(
-        route`/rest/api/3/user/permission/search?accountId=${accountId}&permissions=BROWSE_PROJECTS&projectKey=${projectKey}`,
-      );
-      return Boolean(Array.isArray(users) && users.some((u) => u.accountId === accountId));
-    },
-    canCommentUser: async (accountId, issueKey) => {
-      const users = await read(
-        route`/rest/api/3/user/permission/search?accountId=${accountId}&permissions=ADD_COMMENTS&issueKey=${issueKey}`,
-      );
-      return Boolean(Array.isArray(users) && users.some((u) => u.accountId === accountId));
-    },
+    canComment: (issueId) => mine(route`/rest/api/3/mypermissions?issueId=${issueId}&permissions=ADD_COMMENTS`, 'ADD_COMMENTS'),
+    canAdminister: (projectKey) =>
+      mine(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=ADMINISTER_PROJECTS`, 'ADMINISTER_PROJECTS'),
+    canBrowseProject: (accountId, projectKey) =>
+      theirs(accountId, route`/rest/api/3/user/permission/search?accountId=${accountId}&permissions=BROWSE_PROJECTS&projectKey=${projectKey}`),
+    canCommentUser: (accountId, issueKey) =>
+      theirs(accountId, route`/rest/api/3/user/permission/search?accountId=${accountId}&permissions=ADD_COMMENTS&issueKey=${issueKey}`),
   };
 };
 

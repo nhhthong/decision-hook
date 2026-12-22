@@ -1,4 +1,5 @@
 import { collectProjectDecisions, formatDecisions } from './list.js';
+import { openDecision } from './panel.js';
 import { sourceVisible } from './visible.js';
 
 const MAX_CONFLICTS = 30;
@@ -10,9 +11,8 @@ const openConflicts = async (projectId, { decisions, conflicts, dismissals, jira
   const open = (
     await Promise.all(
       newest.map(async (row) => {
-        if (await dismissals.get(row.issueId, row.decisionId)) return null;
-        const decision = await decisions.get(row.decisionId);
-        return decision?.status === 'active' ? { row, decision } : null;
+        const decision = await openDecision(row, { dismissals, decisions });
+        return decision && { row, decision };
       }),
     )
   ).filter(Boolean);
