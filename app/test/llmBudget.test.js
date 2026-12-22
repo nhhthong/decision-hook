@@ -15,10 +15,10 @@ const { llmBudget, LLM_CALLS_PER_HOUR } = await import('../src/store/llmBudget.j
 
 const at = (iso) => new Date(iso);
 
-test('a site may make 100 calls in one hour, the 101st is refused', async () => {
-  assert.equal(LLM_CALLS_PER_HOUR, 100);
+test('a site may make 300 calls in one hour, the 301st is refused', async () => {
+  assert.equal(LLM_CALLS_PER_HOUR, 300);
   const now = at('2026-12-22T05:10:00.000Z');
-  for (let i = 0; i < 100; i += 1) assert.equal(await llmBudget.take(now), true, `call ${i + 1}`);
+  for (let i = 0; i < 300; i += 1) assert.equal(await llmBudget.take(now), true, `call ${i + 1}`);
   assert.equal(await llmBudget.take(now), false);
   assert.equal(await llmBudget.take(at('2026-12-22T05:59:59.000Z')), false);
 });

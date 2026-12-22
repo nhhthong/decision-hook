@@ -29,7 +29,7 @@ Only Jira is needed. The app does not use Confluence.
 
 ### LLM (always on)
 
-Cue comments, ticket text and decisions go to the Atlassian-hosted Claude model (Forge LLM module); [PRIVACY.md](PRIVACY.md) lists what is sent. The model judges up to 20 candidate decisions the viewer can see, extracts decisions from comments, and re-checks open tickets when a decision is saved. The app pays for these calls, so a site may make 100 of them per hour. When the model cannot answer (error, timeout, a 429, or the hour's budget used up), the best 3 rule matches stay and the panel marks them "Not checked by the AI". A bulk check of open tickets stores nothing for a batch the model could not judge.
+Cue comments, ticket text and decisions go to the Atlassian-hosted Claude model (Forge LLM module); [PRIVACY.md](PRIVACY.md) lists what is sent. The model judges up to 20 candidate decisions the viewer can see, extracts decisions from comments, and re-checks open tickets when a decision is saved. The app pays for these calls, so a site may make 300 of them per hour. When the model cannot answer (error, timeout, a 429, or the hour's budget used up), the best 3 rule matches stay and the panel marks them "Not checked by the AI". A bulk check of open tickets stores nothing for a batch the model could not judge.
 
 ## MCP tools for Claude Code
 
