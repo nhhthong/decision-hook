@@ -87,6 +87,16 @@ test('the same words saved twice stay one decision', async () => {
   assert.equal(second.reason, 'Updated reason');
 });
 
+test('the same words saved again after the decision was retired make a new active decision', async () => {
+  const f = fakes();
+  const first = await recordDecision({ issueId: '10001', accountId: 'user-1', text: 'Use PostgreSQL' }, f);
+  f.saved.set(first.commentId, { ...first, status: 'retired' });
+  const again = await recordDecision({ issueId: '10001', accountId: 'user-1', text: 'Use PostgreSQL' }, f);
+  assert.notEqual(again.commentId, first.commentId);
+  assert.equal(again.status, 'active');
+  assert.equal(f.saved.get(first.commentId).status, 'retired');
+});
+
 test('recordDecisionByKey stores a rovo:-scoped active decision and returns summary', async () => {
   let lookedUp = null;
   const f = fakes();

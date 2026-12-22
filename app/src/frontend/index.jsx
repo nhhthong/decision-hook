@@ -21,7 +21,7 @@ import { EmptyState, ErrorState, Loading } from './states.jsx';
 const RELOAD_AFTER_CHANGE_MS = [3000, 8000];
 const RELOAD_WHEN_EMPTY_MS = 6000;
 
-const Decision = ({ decision, supersededByText, onSupersede }) => {
+const Decision = ({ decision, supersededByText, onSupersede, onRetire }) => {
   const [superseding, setSuperseding] = useState(false);
   return (
     <Stack space="space.050">
@@ -36,10 +36,12 @@ const Decision = ({ decision, supersededByText, onSupersede }) => {
       </Text>
       {decision.labels.length > 0 && <Text>Labels: {decision.labels.join(', ')}</Text>}
       {decision.components.length > 0 && <Text>Components: {decision.components.join(', ')}</Text>}
-      {onSupersede && decision.status === 'active' && !superseding && (
-        <Stack alignInline="start">
-          <Button onClick={() => setSuperseding(true)}>Supersede</Button>
-        </Stack>
+      {decision.stillValid && <Text>Still valid? Many tickets say this is not a conflict.</Text>}
+      {decision.status === 'active' && !superseding && (onSupersede || onRetire) && (
+        <ButtonGroup>
+          {onSupersede && <Button onClick={() => setSuperseding(true)}>Supersede</Button>}
+          {onRetire && <Button onClick={() => onRetire(decision.commentId)}>Retire</Button>}
+        </ButtonGroup>
       )}
       {superseding && (
         <DecisionForm
@@ -155,6 +157,7 @@ const App = () => {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [actionError, setActionError] = useState(false);
+  const [retireError, setRetireError] = useState(false);
   const load = useCallback(() => {
     setFailed(false);
     invoke('list').then(setData, () => setFailed(true));
@@ -196,6 +199,20 @@ const App = () => {
       () => setActionError(true),
     );
   };
+  // A retired decision stays in the list as history and leaves the conflicts.
+  const retire = (decisionId) => {
+    setRetireError(false);
+    return invoke('retire', { decisionId }).then(
+      (retired) =>
+        retired
+          ? setData((shown) => ({
+              decisions: shown.decisions.map((d) => (d.commentId === decisionId ? retired : d)),
+              conflicts: shown.conflicts.filter((d) => d.commentId !== decisionId),
+            }))
+          : setRetireError(true),
+      () => setRetireError(true),
+    );
+  };
   const onSaved = (saved) =>
     setData((shown) => ({
       ...shown,
@@ -217,6 +234,11 @@ const App = () => {
       {actionError && (
         <ErrorState title="Could not dismiss the conflict">Nothing was changed. Try Not a conflict again.</ErrorState>
       )}
+      {retireError && (
+        <ErrorState title="Could not retire the decision">
+          Nothing was changed. You may need permission to comment on the issue of the decision.
+        </ErrorState>
+      )}
       {decisions.length === 0 && conflicts.length === 0 && (
         <EmptyState>No decisions yet. Use Record decision or start a comment with "Decision:".</EmptyState>
       )}
@@ -225,7 +247,7 @@ const App = () => {
           <Stack space="space.200">
             {conflicts.map((d) => (
               <Stack key={d.commentId} space="space.100" alignInline="start">
-                <Decision decision={d} />
+                <Decision decision={d} onRetire={d.stillValid ? retire : undefined} />
                 <Button onClick={() => dismiss(d.commentId)}>Not a conflict</Button>
               </Stack>
             ))}
@@ -238,6 +260,7 @@ const App = () => {
           decision={d}
           supersededByText={decisions.find((x) => x.commentId === d.supersededBy)?.text}
           onSupersede={onSuperseded}
+          onRetire={retire}
         />
       ))}
     </Stack>
