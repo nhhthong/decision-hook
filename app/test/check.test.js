@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkIssue } from '../src/domain/check.js';
+import { checkComment, checkIssue } from '../src/domain/check.js';
 
 const jiraIssue = (fields = {}) => ({
   id: '2',
@@ -166,4 +166,89 @@ test('without a re-score step the best rule matches are stored as unverified', a
   await checkIssue(created, f);
   assert.equal(f.rows.size, 3);
   assert.ok([...f.rows.values()].every((r) => r.unverified === true));
+});
+
+const doc = (line) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: line }] }] });
+const REST = decision({ commentId: 'rest', text: 'Use REST, not GraphQL, for the public partner API', reason: 'Partners cache REST responses' });
+const commentFakes = ({ line = "Let's switch the partner API to GraphQL.", comment = {}, found = jiraIssue({ summary: 'Plan the partner API' }), active = [REST], dismissed = [], verified = true } = {}) => {
+  const f = fakes({ found, active, dismissed });
+  const calls = [];
+  const seen = new Set();
+  f.calls = calls;
+  f.seen = seen;
+  f.jira.getComment = async () => ({ id: '9', body: doc(line), ...comment });
+  f.checked = { has: async (key) => seen.has(key), add: async (key) => void seen.add(key) };
+  f.rerank = async (issue, candidates) => (calls.push({ issue, ids: candidates.map((d) => d.commentId) }), { found: candidates, verified });
+  return f;
+};
+const commented = { selfGenerated: false, issue: { id: '2' }, comment: { id: '9' } };
+
+test('a comment about a decision raises a conflict, and the model sees the summary and the comment', async () => {
+  const f = commentFakes();
+  await checkComment(commented, f);
+  assert.deepEqual(f.calls, [{ issue: { text: "Plan the partner API\n\nComment:\nLet's switch the partner API to GraphQL.", projectId: 'p1' }, ids: ['rest'] }]);
+  assert.deepEqual([...f.rows.keys()], ['rest']);
+  assert.equal(f.rows.get('rest').unverified, undefined);
+});
+
+test('six LGTM comments cost no model call and make no row', async () => {
+  for (const line of ['LGTM', 'Thanks, merging now.', 'Looks good to me!', 'Please wait for the review', 'Done', '+1']) {
+    const f = commentFakes({ line });
+    await checkComment(commented, f);
+    assert.equal(f.calls.length, 0, line);
+    assert.equal(f.rows.size, 0);
+  }
+});
+
+test('one shared keyword, or only a shared label, is not about a decision', async () => {
+  for (const f of [
+    commentFakes({ line: 'The partner agreed.' }),
+    commentFakes({ active: [{ ...REST, labels: ['api'] }], line: 'Nothing about the topic here' , found: jiraIssue({ labels: ['api'] }) }),
+  ]) {
+    await checkComment(commented, f);
+    assert.equal(f.calls.length, 0);
+  }
+});
+
+test('the same comment delivered again, or edited without a change, costs one model call', async () => {
+  const f = commentFakes();
+  await checkComment(commented, f);
+  await checkComment(commented, f);
+  assert.equal(f.calls.length, 1);
+  f.jira.getComment = async () => ({ id: '9', body: doc("Let's switch the partner API to GraphQL and drop REST.") });
+  await checkComment(commented, f);
+  assert.equal(f.calls.length, 2);
+});
+
+test('a comment the model could not check keeps the rules result as unverified and is tried again', async () => {
+  const f = commentFakes({ verified: false });
+  await checkComment(commented, f);
+  assert.equal(f.rows.get('rest').unverified, true);
+  await checkComment(commented, f);
+  assert.equal(f.calls.length, 2);
+});
+
+test('comments on a Done ticket, restricted comments, internal notes, our own comments and secured tickets are not checked (D-6)', async () => {
+  for (const [f, event] of [
+    [commentFakes({ found: jiraIssue({ summary: 'Plan the partner API', status: { statusCategory: { key: 'done' } } }) }), commented],
+    [commentFakes({ comment: { visibility: { type: 'role', value: 'Developers' } } }), commented],
+    [commentFakes({ comment: { jsdPublic: false } }), commented],
+    [commentFakes(), { ...commented, selfGenerated: true }],
+    [commentFakes({ found: jiraIssue({ security: { id: '1' } }) }), commented],
+  ]) {
+    await checkComment(event, f);
+    assert.equal(f.calls.length, 0);
+    assert.equal(f.rows.size, 0);
+  }
+});
+
+test('a decision marked Not a conflict on the ticket is not a candidate, and a comment removes no open conflict', async () => {
+  const dismissedOne = commentFakes({ dismissed: ['rest'] });
+  await checkComment(commented, dismissedOne);
+  assert.equal(dismissedOne.calls.length, 0);
+
+  const f = commentFakes();
+  f.rows.set('other', { issueId: '2', decisionId: 'other' });
+  await checkComment(commented, f);
+  assert.deepEqual([...f.rows.keys()].sort(), ['other', 'rest']);
 });
