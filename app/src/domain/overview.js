@@ -55,7 +55,7 @@ export const projectOverview = async ({ projectId }, stores) => {
   ]);
   // shortcut: the newest thirty pending suggestions, two Jira reads each.
   const pending = waiting.filter((s) => s.status === 'pending').sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, MAX_CONFLICTS);
-  const suggestions = (await visiblePending(pending, projectId, stores.jira)).map((s) => ({
+  const suggestions = (await visiblePending(pending, projectId, stores)).map((s) => ({
     id: s.commentId,
     issue: s.issueKey,
     text: s.text,

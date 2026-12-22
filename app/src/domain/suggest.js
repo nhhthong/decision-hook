@@ -38,8 +38,16 @@ export const suggestComment = async ({ comment, issue, text }, { suggestions }) 
   });
 
 // The pending suggestions of a list that this reader may still see: the source can be secured or restricted after the suggestion.
-export const visiblePending = async (rows, projectId, jira) =>
-  (await Promise.all(rows.filter((s) => s.status === 'pending').map(async (s) => ((await visibleOrHidden(s, projectId, jira)) ? s : null)))).filter(Boolean);
+// An index lags a few minutes behind a write, so each row is read again by its key: a suggestion approved or rejected a moment ago must not come back.
+export const visiblePending = async (rows, projectId, { jira, suggestions }) =>
+  (
+    await Promise.all(
+      rows.map(async (listed) => {
+        const s = await suggestions.get(listed.commentId);
+        return s?.status === 'pending' && (await visibleOrHidden(s, projectId, jira)) ? s : null;
+      }),
+    )
+  ).filter(Boolean);
 
 // A suggestion of this project that is still pending, for a person who may comment on its issue (D-21).
 const decidable = async ({ suggestionId, projectId, accountId }, { suggestions, user }) => {

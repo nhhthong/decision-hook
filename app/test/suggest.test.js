@@ -187,7 +187,7 @@ test('reject keeps a marked row, so the comment is not suggested again, and it n
   await capture(f);
   assert.equal(f.rows.get('555').status, 'rejected');
   assert.equal(await approve(f), null);
-  assert.deepEqual(await visiblePending([...f.rows.values()], '10000', f.jira), []);
+  assert.deepEqual(await visiblePending([...f.rows.values()], '10000', f), []);
 });
 
 test('the panel and the project page list pending suggestions the reader may still see', async () => {
@@ -205,4 +205,17 @@ test('the panel and the project page list pending suggestions the reader may sti
   f.state.found = comment('x', { visibility: { type: 'role', value: 'Developers' } });
   assert.deepEqual((await panelData({ issueId: '10001', projectId: '10000' }, stores)).suggestions, []);
   assert.deepEqual((await projectOverview({ projectId: '10000' }, stores)).suggestions, []);
+});
+
+test('a row the index still lists after approve or reject is not shown again', async () => {
+  const f = fakes();
+  await capture(f);
+  const listed = [...f.rows.values()];
+  await approve(f);
+  assert.deepEqual(await visiblePending(listed, '10000', f), []);
+  const g = fakes();
+  await capture(g);
+  const stale = [...g.rows.values()];
+  await rejectSuggestion({ suggestionId: '555', projectId: '10000', accountId: 'person' }, g);
+  assert.deepEqual(await visiblePending(stale, '10000', g), []);
 });

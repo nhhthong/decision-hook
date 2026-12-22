@@ -31,5 +31,5 @@ export const panelData = async ({ issueId, projectId }, { decisions, conflicts, 
     Promise.all(visibleOwn.filter(Boolean).map(flag)),
     Promise.all(against.filter(Boolean).slice(0, 3).map(flag)),
   ]);
-  return { decisions: shownOwn, conflicts: shownAgainst, suggestions: await visiblePending(waiting, projectId, jira) };
+  return { decisions: shownOwn, conflicts: shownAgainst, suggestions: await visiblePending(waiting, projectId, { jira, suggestions }) };
 };
