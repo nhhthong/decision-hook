@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE – Luồng Decision Hook mới</title>
+<style>
+  :root { --accent: #0c66e4; --muted: #626f86; --line: #dcdfe4; --warn: #fff7d6; --ok: #dcfff1; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; color: #172b4d; background: #f7f8f9; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  .intro { color: var(--muted); margin: 0 0 20px; max-width: 880px; }
+  .tag { display: inline-block; background: #ffe7e7; color: #ae2e24; font-size: 12px; padding: 1px 8px; border-radius: 10px; margin-left: 6px; }
+  .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  input, select { font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .warn { background: var(--warn); border-radius: 6px; padding: 4px 8px; margin: 2px 0; }
+  .muted { color: var(--muted); }
+  .stats { display: flex; gap: 20px; }
+  .stats b { font-size: 20px; display: block; }
+  .log li { margin-bottom: 4px; }
+  .log li.new { background: var(--ok); border-radius: 4px; }
+  .tabs button { margin: 0 4px 8px 0; }
+  .tabs button.on { background: var(--accent); color: #fff; }
+  .steps button { display: block; width: 100%; text-align: left; margin-bottom: 6px; }
+  .steps button.done { background: var(--ok); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Luồng Decision Hook mới <span class="tag">PROTOTYPE – bỏ đi được</span></h1>
+  <p class="intro">
+    <b>Câu hỏi:</b> luồng đã chốt có cư xử đúng không? (1) Comment mới ở issue <i>mọi trạng thái</i>: bộ lọc quy tắc → LLM trích quyết định → người xác nhận → lưu.
+    (2) Ticket/comment mới ở issue <i>chưa Done</i>: lấy quyết định active (từ khóa, label, epic và issue liên kết) → LLM đánh giá → cảnh báo → "Not a conflict".
+    (3) Issue Done bỏ qua bước 2. <b>LLM ở đây là giả lập</b>: trích câu có "we decided/agreed/chốt…", và báo xung đột khi ticket nhắc tới thứ mà quyết định đã loại ("not X", "không dùng X").
+    Số token là ước tính (4 ký tự ≈ 1 token).
+  </p>
+
+  <div class="grid">
+    <div>
+      <div class="card"><h2>Issue</h2><div id="issues"></div></div>
+      <div class="card"><h2>Gợi ý chờ duyệt</h2><div id="suggestions"></div></div>
+      <div class="card"><h2>Quyết định đã lưu</h2><div id="decisions"></div></div>
+    </div>
+    <div>
+      <div class="card"><h2>Chi phí LLM</h2><div id="stats" class="stats"></div></div>
+      <div class="card">
+        <h2>Kịch bản có hướng dẫn</h2>
+        <div id="tabs" class="tabs"></div>
+        <p id="scenario-desc" class="muted"></p>
+        <div id="steps" class="steps"></div>
+      </div>
+      <div class="card"><h2>Chuyện gì vừa xảy ra</h2><ol id="log" class="log" reversed></ol></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Tự thao tác</h2>
+    <div class="row">Tạo issue:
+      <input id="f-key" placeholder="Mã, ví dụ DH-9" size="7">
+      <input id="f-summary" placeholder="Tiêu đề" size="28">
+      <input id="f-labels" placeholder="label, cách nhau dấu phẩy" size="16">
+      <select id="f-status"><option>Backlog</option><option>In Progress</option><option>Done</option></select>
+      <input id="f-parent" placeholder="Epic cha" size="7">
+      <input id="f-links" placeholder="Liên kết tới" size="9">
+      <button class="primary" onclick="ui.create()">Tạo</button>
+    </div>
+    <div class="row">Comment:
+      <select id="c-issue"></select>
+      <input id="c-text" placeholder="Nội dung comment" size="50">
+      <button class="primary" onclick="ui.comment()">Gửi</button>
+    </div>
+    <div class="row">Sửa tiêu đề:
+      <select id="e-issue"></select>
+      <input id="e-summary" placeholder="Tiêu đề mới" size="40">
+      <button onclick="ui.edit()">Lưu</button>
+      &nbsp; Đổi trạng thái:
+      <select id="s-status"><option>Backlog</option><option>In Progress</option><option>Done</option></select>
+      <button onclick="ui.status()">Đổi</button>
+      <button onclick="ui.reset()">Xóa hết</button>
+    </div>
+  </div>
+</main>
+
+<script>
+// ===== Pure module: the logic worth keeping. No DOM in here. =====
+const Flow = (() => {
+  const CUES = /\b(we decided|decided to|agreed|let'?s go with|going with|chốt|quyết định)\b/i;
+  const PREFIX = /^\s*decision:\s*(.+)$/is;
+  const STOP = new Set('the and for with from that this not use add all our new into will should can are was its about'.split(' '));
+  const LIMIT = 20;
+
+  const tokens = (text) => Math.ceil(text.length / 4);
+  const words = (text) => new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w)));
+  const shared = (a, b) => [...a].filter((x) => b.has(x)).length;
+  // What a decision rules out: "not X", "instead of X", "không dùng X", "thay vì X".
+  const rejects = (text) => [...text.matchAll(/(?:\bnot|instead of|không dùng|thay vì)\s+([a-z0-9.]+)/gi)].map((m) => m[1].toLowerCase());
+  const mentions = (text, term) => [...words(text)].some((w) => w === term || (w.length >= 4 && (term.startsWith(w) || w.startsWith(term))));
+
+  const initial = () => ({ seq: 1, issues: {}, suggestions: [], decisions: [], conflicts: [], dismissed: [], llm: { calls: 0, tokens: 0, skipped: 0 }, log: [] });
+
+  const say = (s, text) => s.log.push(text);
+  const skip = (s, why) => { s.llm.skipped += 1; say(s, `Không gọi LLM: ${why}.`); };
+  const llm = (s, input, what) => { s.llm.calls += 1; s.llm.tokens += tokens(input); say(s, `Gọi LLM (${what}), ~${tokens(input)} token.`); };
+
+  const saveDecision = (s, issueKey, text, how) => {
+    const id = `D${s.seq++}`;
+    s.decisions.push({ id, issueKey, text, labels: [...s.issues[issueKey].labels], status: 'active', how });
+    say(s, `Lưu quyết định ${id} trên ${issueKey}: "${text}" (${how}).`);
+  };
+
+  // Step 2: conflicts of one issue, kept in step with what it says now.
+  const check = (s, key, text) => {
+    const issue = s.issues[key];
+    if (issue.status === 'Done') return skip(s, `${key} đã Done, không kiểm tra xung đột`);
+    const related = new Set([issue.parent, ...issue.links].filter(Boolean));
+    const mine = words(text);
+    const isDismissed = (d) => s.dismissed.some((x) => x.issueKey === key && x.decisionId === d.id);
+    const candidates = s.decisions
+      .filter((d) => d.status === 'active' && d.issueKey !== key && !isDismissed(d))
+      .map((d) => {
+        const why = [];
+        if (shared(new Set(d.labels), new Set(issue.labels)) > 0) why.push('cùng label');
+        if (shared(words(d.text), mine) >= 2) why.push('≥2 từ khóa chung');
+        if (related.has(d.issueKey)) why.push(d.issueKey === issue.parent ? 'quyết định ở epic cha' : 'issue liên kết');
+        return { d, why };
+      })
+      .filter((c) => c.why.length > 0)
+      .slice(0, LIMIT);
+    s.conflicts = s.conflicts.filter((c) => c.issueKey !== key);
+    if (candidates.length === 0) return skip(s, `${key} không có quyết định nào liên quan`);
+    say(s, `${key}: ${candidates.length} ứng viên (${candidates.map((c) => `${c.d.id}: ${c.why.join(', ')}`).join('; ')}).`);
+    llm(s, text + candidates.map((c) => c.d.text).join('\n'), `đánh giá xung đột cho ${key}`);
+    const found = candidates.filter((c) => rejects(c.d.text).some((t) => mentions(text, t)));
+    for (const { d } of found) s.conflicts.push({ issueKey: key, decisionId: d.id });
+    say(s, found.length ? `⚠ Cảnh báo trên ${key}: đi ngược ${found.map((c) => c.d.id).join(', ')}.` : `LLM: không xung đột với ứng viên nào.`);
+  };
+
+  const issueText = (issue) => issue.summary;
+
+  const reduce = (prev, action) => {
+    const s = structuredClone(prev);
+    s.log = [];
+    switch (action.type) {
+      case 'createIssue': {
+        if (!action.key || s.issues[action.key]) { say(s, 'Mã issue trống hoặc đã có.'); break; }
+        s.issues[action.key] = { key: action.key, summary: action.summary, labels: action.labels ?? [], status: action.status ?? 'Backlog', parent: action.parent || null, links: action.links ?? [] };
+        say(s, `Tạo ${action.key} (${s.issues[action.key].status}): "${action.summary}".`);
+        check(s, action.key, issueText(s.issues[action.key]));
+        break;
+      }
+      case 'comment': {
+        const issue = s.issues[action.issueKey];
+        if (!issue || !action.text) { say(s, 'Chọn issue và nhập comment.'); break; }
+        say(s, `Comment trên ${issue.key} (${issue.status}): "${action.text}".`);
+        // Step 1, every status: an explicit Decision: needs no LLM and no review.
+        const explicit = PREFIX.exec(action.text);
+        if (explicit) saveDecision(s, issue.key, explicit[1].trim(), 'người gõ Decision:, không cần LLM');
+        else if (CUES.test(action.text)) {
+          llm(s, action.text, 'trích quyết định');
+          const id = `G${s.seq++}`;
+          s.suggestions.push({ id, issueKey: issue.key, text: action.text.replace(CUES, '').replace(/^[\s:,.-]+/, '') });
+          say(s, `Gợi ý ${id} chờ người duyệt.`);
+        } else skip(s, 'bộ lọc quy tắc không thấy dấu hiệu quyết định');
+        // Step 2, only when the issue is not Done.
+        if (!explicit) check(s, issue.key, `${issueText(issue)}\n${action.text}`);
+        break;
+      }
+      case 'confirm': {
+        const g = s.suggestions.find((x) => x.id === action.id);
+        s.suggestions = s.suggestions.filter((x) => x.id !== action.id);
+        if (g) saveDecision(s, g.issueKey, g.text, `người duyệt gợi ý ${g.id}`);
+        break;
+      }
+      case 'reject': {
+        s.suggestions = s.suggestions.filter((x) => x.id !== action.id);
+        say(s, `Bỏ gợi ý ${action.id}: không có quyết định nào được lưu.`);
+        break;
+      }
+      case 'editIssue': {
+        const issue = s.issues[action.key];
+        if (!issue) break;
+        issue.summary = action.summary;
+        say(s, `Sửa tiêu đề ${issue.key}: "${action.summary}".`);
+        check(s, issue.key, issueText(issue));
+        break;
+      }
+      case 'setStatus': {
+        const issue = s.issues[action.key];
+        if (!issue) break;
+        issue.status = action.status;
+        say(s, `${issue.key} chuyển sang ${action.status}.`);
+        if (action.status === 'Done') {
+          const had = s.conflicts.filter((c) => c.issueKey === issue.key).length;
+          s.conflicts = s.conflicts.filter((c) => c.issueKey !== issue.key);
+          say(s, `Việc đã xong: gỡ ${had} cảnh báo trên ${issue.key}, không gọi LLM.`);
+        } else check(s, issue.key, issueText(issue));
+        break;
+      }
+      case 'dismiss': {
+        s.dismissed.push({ issueKey: action.issueKey, decisionId: action.decisionId });
+        s.conflicts = s.conflicts.filter((c) => !(c.issueKey === action.issueKey && c.decisionId === action.decisionId));
+        say(s, `Người bấm "Not a conflict": ${action.decisionId} không còn cảnh báo trên ${action.issueKey}, kể cả sau khi sửa.`);
+        break;
+      }
+      case 'reset': return initial();
+    }
+    return s;
+  };
+
+  return { initial, reduce };
+})();
+
+// ===== Scenarios =====
+const create = (key, summary, extra = {}) => ({ type: 'createIssue', key, summary, ...extra });
+const SCENARIOS = [
+  {
+    name: '1. Đường chính',
+    desc: 'Quyết định nằm trong comment của task đã Done, người dùng không gõ "Decision:". LLM gợi ý, người duyệt, rồi ticket mới ở backlog bị cảnh báo. Để ý: quyết định từ task Done vẫn chặn được ticket mới.',
+    steps: [
+      ['Tạo task đã Done "Choose API style"', create('DH-1', 'Choose API style for partners', { labels: ['api'], status: 'Done' })],
+      ['Comment: "We decided: use REST, not GraphQL"', { type: 'comment', issueKey: 'DH-1', text: 'We decided: use REST, not GraphQL, for the partner API' }],
+      ['Duyệt gợi ý', { type: 'confirmFirst' }],
+      ['Tạo ticket backlog "Add GraphQL endpoint"', create('DH-2', 'Add a GraphQL endpoint for partner orders', { labels: ['api'] })],
+    ],
+  },
+  {
+    name: '2. Issue Done bị bỏ qua',
+    desc: 'Sửa một task đã Done thì không tốn lần gọi LLM nào. Ticket đang làm mà chuyển sang Done thì cảnh báo được gỡ.',
+    steps: [
+      ['Tạo task Done có quyết định', create('DH-1', 'Choose API style', { labels: ['api'], status: 'Done' })],
+      ['Comment "Decision: use REST, not GraphQL"', { type: 'comment', issueKey: 'DH-1', text: 'Decision: use REST, not GraphQL' }],
+      ['Tạo task Done khác nhắc GraphQL', create('DH-3', 'Old GraphQL experiment', { labels: ['api'], status: 'Done' })],
+      ['Tạo ticket In Progress "GraphQL gateway"', create('DH-4', 'Build GraphQL gateway', { labels: ['api'], status: 'In Progress' })],
+      ['Chuyển DH-4 sang Done', { type: 'setStatus', key: 'DH-4', status: 'Done' }],
+    ],
+  },
+  {
+    name: '3. Bộ lọc tiết kiệm token',
+    desc: 'Comment thường không có dấu hiệu quyết định thì không gọi LLM để trích. Issue chưa có quyết định liên quan thì cũng không gọi LLM để đánh giá.',
+    steps: [
+      ['Tạo ticket backlog', create('DH-5', 'Improve login page copy', { labels: ['ux'] })],
+      ['Comment "Nice work, looks good"', { type: 'comment', issueKey: 'DH-5', text: 'Nice work, looks good' }],
+      ['Comment "Can you check the font size?"', { type: 'comment', issueKey: 'DH-5', text: 'Can you check the font size?' }],
+    ],
+  },
+  {
+    name: '4. Người bỏ gợi ý',
+    desc: 'LLM gợi ý nhầm một câu không phải quyết định. Người bấm bỏ, nên không có quyết định nào và cũng không có cảnh báo sai.',
+    steps: [
+      ['Tạo task', create('DH-6', 'Discuss caching', { labels: ['perf'] })],
+      ['Comment "We agreed to meet on Friday, not Monday"', { type: 'comment', issueKey: 'DH-6', text: 'We agreed to meet on Friday, not Monday' }],
+      ['Bỏ gợi ý', { type: 'rejectFirst' }],
+      ['Tạo ticket "Move standup to Monday"', create('DH-7', 'Move standup to Monday', { labels: ['perf'] })],
+    ],
+  },
+  {
+    name: '5. Quyết định ở epic cha',
+    desc: 'Ticket con không chung label hay từ khóa với quyết định ("Mongo" khác "MongoDB"). Nhờ JQL theo epic cha, quyết định vẫn thành ứng viên và LLM bắt được.',
+    steps: [
+      ['Tạo epic', create('EP-1', 'Data platform', { labels: ['data'] })],
+      ['Comment trên epic "Decision: store everything in PostgreSQL, not MongoDB"', { type: 'comment', issueKey: 'EP-1', text: 'Decision: store everything in PostgreSQL, not MongoDB' }],
+      ['Tạo ticket con "Add Mongo cache layer"', create('DH-8', 'Add Mongo cache layer', { labels: ['cache'], parent: 'EP-1' })],
+    ],
+  },
+  {
+    name: '6. "Not a conflict" được giữ',
+    desc: 'Người bấm "Not a conflict". Sau đó sửa ticket, cảnh báo đó không quay lại.',
+    steps: [
+      ['Tạo task có quyết định', create('DH-1', 'API style', { labels: ['api'], status: 'Done' })],
+      ['Comment "Decision: use REST, not GraphQL"', { type: 'comment', issueKey: 'DH-1', text: 'Decision: use REST, not GraphQL' }],
+      ['Tạo ticket "Document GraphQL migration risks"', create('DH-9', 'Document GraphQL migration risks', { labels: ['api'] })],
+      ['Bấm "Not a conflict"', { type: 'dismissFirst' }],
+      ['Sửa tiêu đề vẫn nhắc GraphQL', { type: 'editIssue', key: 'DH-9', summary: 'Document GraphQL risks for the board' }],
+    ],
+  },
+];
+
+// ===== Page shell (throwaway) =====
+let state = Flow.initial();
+let history = [];
+let scenario = null;
+let stepIndex = 0;
+
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+const resolve = (action) => {
+  if (action.type === 'confirmFirst') return { type: 'confirm', id: state.suggestions[0]?.id };
+  if (action.type === 'rejectFirst') return { type: 'reject', id: state.suggestions[0]?.id };
+  if (action.type === 'dismissFirst') return { type: 'dismiss', ...state.conflicts[0] };
+  return action;
+};
+const dispatch = (action) => {
+  state = Flow.reduce(state, resolve(action));
+  history.push(...state.log);
+  render(state.log.length);
+};
+
+const render = (fresh = 0) => {
+  const keys = Object.keys(state.issues);
+  $('issues').innerHTML = keys.length ? `<table><tr><th>Issue</th><th>Trạng thái</th><th>Label / epic / liên kết</th><th>Cảnh báo</th></tr>${keys.map((k) => {
+    const i = state.issues[k];
+    const warns = state.conflicts.filter((c) => c.issueKey === k).map((c) => {
+      const d = state.decisions.find((x) => x.id === c.decisionId);
+      return `<div class="warn">⚠ Có thể đi ngược ${d.id}: "${esc(d.text)}" <button onclick="dispatch({type:'dismiss',issueKey:'${k}',decisionId:'${d.id}'})">Not a conflict</button></div>`;
+    }).join('');
+    return `<tr><td><b>${k}</b><br>${esc(i.summary)}</td><td>${i.status}</td><td>${i.labels.join(', ') || '–'}${i.parent ? `<br>epic: ${i.parent}` : ''}${i.links.length ? `<br>liên kết: ${i.links.join(', ')}` : ''}</td><td>${warns || '<span class="muted">không</span>'}</td></tr>`;
+  }).join('')}</table>` : '<p class="muted">Chưa có issue.</p>';
+
+  $('suggestions').innerHTML = state.suggestions.length ? state.suggestions.map((g) =>
+    `<div class="row">${g.id} trên ${g.issueKey}: "${esc(g.text)}" <button class="primary" onclick="dispatch({type:'confirm',id:'${g.id}'})">Đúng, ghi lại</button><button onclick="dispatch({type:'reject',id:'${g.id}'})">Không phải</button></div>`).join('')
+    : '<p class="muted">Không có gợi ý nào.</p>';
+
+  $('decisions').innerHTML = state.decisions.length ? `<table><tr><th>Mã</th><th>Quyết định</th><th>Ở issue</th><th>Ghi bởi</th></tr>${state.decisions.map((d) =>
+    `<tr><td>${d.id}</td><td>${esc(d.text)}</td><td>${d.issueKey} (${state.issues[d.issueKey].status})</td><td class="muted">${esc(d.how)}</td></tr>`).join('')}</table>`
+    : '<p class="muted">Chưa có quyết định.</p>';
+
+  const { calls, tokens, skipped } = state.llm;
+  $('stats').innerHTML = `<div><b>${calls}</b>lần gọi LLM</div><div><b>~${tokens}</b>token</div><div><b>${skipped}</b>lần không cần gọi</div>`;
+
+  $('log').innerHTML = history.map((t, i) => `<li class="${i >= history.length - fresh ? 'new' : ''}">${esc(t)}</li>`).reverse().join('') || '<li class="muted">Chưa có gì.</li>';
+
+  const options = keys.map((k) => `<option>${k}</option>`).join('');
+  $('c-issue').innerHTML = options;
+  $('e-issue').innerHTML = options;
+
+  $('tabs').innerHTML = SCENARIOS.map((sc, i) => `<button class="${scenario === i ? 'on' : ''}" onclick="ui.start(${i})">${sc.name}</button>`).join('');
+  if (scenario === null) { $('scenario-desc').textContent = 'Chọn một kịch bản. Mỗi kịch bản bắt đầu từ trạng thái trống.'; $('steps').innerHTML = ''; return; }
+  const sc = SCENARIOS[scenario];
+  $('scenario-desc').textContent = sc.desc;
+  $('steps').innerHTML = sc.steps.map(([label], i) =>
+    `<button class="${i < stepIndex ? 'done' : ''}" ${i !== stepIndex ? 'disabled' : ''} onclick="ui.step()">${i + 1}. ${esc(label)}</button>`).join('');
+};
+
+const list = (v) => v.split(',').map((x) => x.trim()).filter(Boolean);
+const ui = {
+  start: (i) => { scenario = i; stepIndex = 0; state = Flow.initial(); history = []; render(); },
+  step: () => { const [, action] = SCENARIOS[scenario].steps[stepIndex]; stepIndex += 1; dispatch(action); },
+  create: () => dispatch(create($('f-key').value.trim().toUpperCase(), $('f-summary').value.trim(), { labels: list($('f-labels').value), status: $('f-status').value, parent: $('f-parent').value.trim().toUpperCase(), links: list($('f-links').value.toUpperCase()) })),
+  comment: () => dispatch({ type: 'comment', issueKey: $('c-issue').value, text: $('c-text').value.trim() }),
+  edit: () => dispatch({ type: 'editIssue', key: $('e-issue').value, summary: $('e-summary').value.trim() }),
+  status: () => dispatch({ type: 'setStatus', key: $('e-issue').value, status: $('s-status').value }),
+  reset: () => { scenario = null; state = Flow.initial(); history = []; render(); },
+};
+render();
+</script>
+</body>
+</html>
