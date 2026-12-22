@@ -1,53 +1,101 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, {
+  Box,
   Button,
   ButtonGroup,
   ErrorMessage,
   Heading,
+  Inline,
   Label,
   Lozenge,
   SectionMessage,
   Stack,
+  Tag,
   Text,
   TextArea,
   Textfield,
   User,
+  xcss,
 } from '@forge/react';
 import { events, invoke } from '@forge/bridge';
 import { EmptyState, ErrorState, Loading } from './states.jsx';
+
+const panelCardStyle = xcss({
+  backgroundColor: 'elevation.surface.raised',
+  borderColor: 'color.border',
+  borderStyle: 'solid',
+  borderWidth: 'border.width',
+  borderRadius: 'border.radius.200',
+  padding: 'space.150',
+});
+
+const panelHistoryCardStyle = xcss({
+  backgroundColor: 'elevation.surface.sunken',
+  borderColor: 'color.border',
+  borderStyle: 'solid',
+  borderWidth: 'border.width',
+  borderRadius: 'border.radius.200',
+  padding: 'space.150',
+});
 
 // The triggers that capture a decision or find a conflict run a few seconds after the comment or the edit,
 // so the panel asks again a little later instead of waiting for a page reload.
 const RELOAD_AFTER_CHANGE_MS = [3000, 8000];
 const RELOAD_WHEN_EMPTY_MS = 6000;
 
-const Decision = ({ decision, supersededByText, onSupersede, onRetire, onReplace }) => {
+const Decision = ({ decision, supersededByText, onSupersede, onRetire, onReplace, insideBanner = false }) => {
   const [superseding, setSuperseding] = useState(false);
-  return (
-    <Stack space="space.050">
-      <Heading size="small">{decision.text}</Heading>
-      <Lozenge appearance={decision.status === 'active' ? 'success' : 'neutral'}>{decision.status}</Lozenge>
+  const content = (
+    <Stack space="space.075">
+      <Inline spread="space-between" alignBlock="start" space="space.100">
+        <Heading size="small">{decision.text}</Heading>
+        <Lozenge appearance={decision.status === 'active' ? 'success' : 'default'}>{decision.status}</Lozenge>
+      </Inline>
       {decision.status === 'superseded' && decision.supersededBy && (
-        <Text>Superseded by: {supersededByText || decision.supersededBy}</Text>
+        <Text size="small" color="color.text.subtle" weight="medium">
+          Superseded by: {supersededByText || decision.supersededBy}
+        </Text>
       )}
-      {decision.reason && <Text>{decision.reason}</Text>}
-      <Text>
+      {decision.reason && <Text color="color.text.subtle">{decision.reason}</Text>}
+      <Text size="small" color="color.text.subtlest">
         Decided by <User accountId={decision.authorId} /> on {decision.createdAt.slice(0, 10)} in {decision.issueKey}
       </Text>
-      {decision.labels.length > 0 && <Text>Labels: {decision.labels.join(', ')}</Text>}
-      {decision.components.length > 0 && <Text>Components: {decision.components.join(', ')}</Text>}
-      {decision.unverified && <Text>Not checked by the AI: matched by keywords only.</Text>}
-      {decision.stillValid && <Text>Still valid? Many tickets say this is not a conflict.</Text>}
+      {(decision.labels.length > 0 || decision.components.length > 0) && (
+        <Inline space="space.050" shouldWrap>
+          {decision.labels.map((l) => (
+            <Tag key={`l-${l}`} text={l} color="blueLight" />
+          ))}
+          {decision.components.map((c) => (
+            <Tag key={`c-${c}`} text={c} color="tealLight" />
+          ))}
+        </Inline>
+      )}
+      {decision.unverified && (
+        <Text size="small" color="color.text.subtle">
+          Not checked by the AI: matched by keywords only.
+        </Text>
+      )}
+      {decision.stillValid && (
+        <Text size="small" weight="medium" color="color.text.warning">
+          Still valid? Many tickets say this is not a conflict.
+        </Text>
+      )}
       {decision.replaces && onReplace && (
         <Stack space="space.050" alignInline="start">
-          <Text>Replaces "{decision.replaces.text}"?</Text>
+          <Text size="small" weight="medium">
+            Replaces &quot;{decision.replaces.text}&quot;?
+          </Text>
           <Button onClick={() => onReplace(decision.replaces.commentId, decision.commentId)}>Supersede it</Button>
         </Stack>
       )}
       {decision.status === 'active' && !superseding && (onSupersede || onRetire) && (
         <ButtonGroup>
           {onSupersede && <Button onClick={() => setSuperseding(true)}>Supersede</Button>}
-          {onRetire && <Button onClick={() => onRetire(decision.commentId)}>Retire</Button>}
+          {onRetire && (
+            <Button appearance="subtle" onClick={() => onRetire(decision.commentId)}>
+              Retire
+            </Button>
+          )}
         </ButtonGroup>
       )}
       {superseding && (
@@ -66,6 +114,12 @@ const Decision = ({ decision, supersededByText, onSupersede, onRetire, onReplace
         />
       )}
     </Stack>
+  );
+  if (insideBanner) return content;
+  return (
+    <Box xcss={decision.status === 'active' ? panelCardStyle : panelHistoryCardStyle}>
+      {content}
+    </Box>
   );
 };
 
@@ -296,7 +350,7 @@ const App = () => {
           <Stack space="space.200">
             {conflicts.map((d) => (
               <Stack key={d.commentId} space="space.100" alignInline="start">
-                <Decision decision={d} onRetire={d.stillValid ? retire : undefined} />
+                <Decision decision={d} insideBanner onRetire={d.stillValid ? retire : undefined} />
                 <Button onClick={() => dismiss(d.commentId)}>Not a conflict</Button>
               </Stack>
             ))}
