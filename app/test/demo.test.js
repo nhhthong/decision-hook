@@ -9,15 +9,17 @@ const COMMENTS = ISSUES.flatMap((i) => i.comments).length;
 const input = { projectId: 'p1', projectKey: 'DESIGN', accountId: 'u1' };
 
 // A small Jira and entity store in memory. `real` holds issues the app did not make.
-const world = ({ allowed = true, canDelete = true, real = [], refuse = null, secured = false } = {}) => {
+const world = ({ allowed = true, canDelete = true, real = [], refuse = null, secured = false, epics = true, canFinish = true } = {}) => {
   const issues = new Map(real.map((i) => [i.id, i]));
   const comments = new Map();
   const log = { deleted: [], created: 0, refuse };
   let next = 100;
   const rows = { decisions: new Map(), conflicts: new Map(), dismissals: new Map(), demo: new Map() };
   const jira = {
-    getProject: async () => ({ issueTypes: [{ id: '5', subtask: true }, { id: '10', subtask: false }] }),
-    createIssue: async ({ project, summary, description, labels }) => {
+    getProject: async () => ({
+      issueTypes: [{ id: '5', subtask: true, hierarchyLevel: -1 }, { id: '10', subtask: false, hierarchyLevel: 0 }, ...(epics ? [{ id: '11', subtask: false, hierarchyLevel: 1 }] : [])],
+    }),
+    createIssue: async ({ project, summary, description, labels, issuetype, parent }) => {
       if (!allowed) return null;
       if (log.refuse && log.created >= log.refuse) return null;
       log.created += 1;
@@ -25,7 +27,7 @@ const world = ({ allowed = true, canDelete = true, real = [], refuse = null, sec
       issues.set(id, {
         id,
         key: `${project.key}-${id}`,
-        fields: { project: { id: 'p1' }, summary, description, labels, components: [], security: secured ? { id: '1' } : null },
+        fields: { project: { id: 'p1' }, summary, description, labels, components: [], security: secured ? { id: '1' } : null, issuetype, parent },
       });
       return { id, key: `${project.key}-${id}` };
     },
@@ -37,6 +39,11 @@ const world = ({ allowed = true, canDelete = true, real = [], refuse = null, sec
     getComment: async (issueId, commentId) => comments.get(commentId) ?? null,
     getIssue: async (id) => issues.get(id) ?? null,
     getIssueText: async (id) => issues.get(id) ?? null,
+    finishIssue: async (id) => {
+      if (!canFinish) return false;
+      issues.get(id).fields.status = { statusCategory: { key: 'done' } };
+      return true;
+    },
     deleteIssue: async (id) => {
       if (!canDelete) return false;
       log.deleted.push(id);
@@ -131,10 +138,9 @@ test('seed twice leaves one set, and delete then seed works', async () => {
 });
 
 test('every seeded comment has an expected answer and every answer a seeded comment', () => {
-  const seeded = answers.issues.filter((i) => !i.needs);
-  assert.deepEqual(seeded.map((i) => i.summary), ISSUES.map((i) => i.summary));
+  assert.deepEqual(answers.issues.map((i) => i.summary), ISSUES.map((i) => i.summary));
   for (const issue of ISSUES) {
-    const expected = seeded.find((i) => i.summary === issue.summary);
+    const expected = answers.issues.find((i) => i.summary === issue.summary);
     assert.deepEqual(expected.comments.map((c) => c.text), issue.comments.map(commentText));
   }
   const labels = ['decision', 'not-decision', 'chat'];
@@ -143,7 +149,26 @@ test('every seeded comment has an expected answer and every answer a seeded comm
   // Each expected conflict names a decision of the answers.
   const decisions = all.map((c) => c.decision);
   assert.ok(answers.issues.flatMap((i) => i.conflictsWith).every((d) => decisions.includes(d)));
-  assert.ok(answers.issues.filter((i) => i.needs).every((i) => !ISSUES.some((s) => s.summary === i.summary)));
+});
+
+test('seed makes an epic with a child under it and moves the Done tickets, which are then not checked', async () => {
+  const w = world();
+  await seedDemo(input, w.deps);
+  const named = (start) => demoIssues(w).find((i) => i.fields.summary.startsWith(start));
+  const epic = named('Platform data storage');
+  assert.equal(epic.fields.issuetype.id, '11');
+  assert.equal(named('Add Mongo cache layer').fields.parent.id, epic.id);
+  assert.equal(named('Add Mongo cache layer').fields.issuetype.id, '10');
+  for (const start of ['Move logging', 'Prototype a GraphQL gateway']) assert.equal(named(start).fields.status.statusCategory.key, 'done');
+  // The GraphQL spike goes against the REST decision, and a Done ticket gets no warning.
+  assert.ok([...w.rows.conflicts.values()].every((r) => r.issueKey !== named('Prototype a GraphQL gateway').key));
+});
+
+test('a project with no Epic type or no way to Done still gets the whole seed', async () => {
+  const w = world({ epics: false, canFinish: false });
+  const result = await seedDemo(input, w.deps);
+  assert.equal(result.issues.length, ISSUES.length);
+  assert.ok(demoIssues(w).every((i) => i.fields.parent === undefined && i.fields.issuetype.id === '10'));
 });
 
 test('delete on an empty project does nothing', async () => {

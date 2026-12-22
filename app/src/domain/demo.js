@@ -136,6 +136,36 @@ export const ISSUES = [
       { say: 'Agreed. Friday works for me.' },
     ],
   },
+  // `epic` makes the issue an Epic, `parent` links it under the epic of that summary, `done` moves it to a Done status.
+  // A project without an Epic type or a way to Done gets a plain issue and no parent link or move: the seed does not fail.
+  {
+    summary: 'Platform data storage',
+    description: 'Epic for every storage choice of the platform.',
+    labels: ['database'],
+    epic: true,
+    comments: [{ text: 'Store everything in PostgreSQL, not MongoDB' }],
+  },
+  {
+    summary: 'Add Mongo cache layer',
+    description: 'Cache hot order data in MongoDB to speed up the order list.',
+    labels: [],
+    parent: 'Platform data storage',
+    comments: [{ say: 'Can we reuse the existing Redis instead?' }],
+  },
+  {
+    summary: 'Move logging to structured JSON',
+    description: 'Every service logs in one format that the search tool can read.',
+    labels: ['logging'],
+    done: true,
+    comments: [{ text: 'Log every line as JSON with a correlation id' }, { say: 'We decided to drop the plain text log files.' }],
+  },
+  {
+    summary: 'Prototype a GraphQL gateway',
+    description: 'Spike done last quarter.',
+    labels: ['api'],
+    done: true,
+    comments: [],
+  },
 ];
 
 // The first line a comment shows, and its body.
@@ -173,16 +203,20 @@ export const seedDemo = async ({ projectId, projectKey }, stores) => {
   const { jira, decisions, demo } = stores;
   if ((await deleteDemo({ projectId }, stores)) === null) return null;
 
-  const type = (await jira.getProject(projectKey))?.issueTypes.find((t) => !t.subtask);
+  const types = (await jira.getProject(projectKey))?.issueTypes ?? [];
+  const type = types.find((t) => !t.subtask && t.hierarchyLevel !== 1) ?? types.find((t) => !t.subtask);
   if (!type) throw new Error('Jira refused: the project has no issue type for a task');
+  const epicType = types.find((t) => t.hierarchyLevel === 1 && !t.subtask);
   // The demo label is bookkeeping: it must not make every decision match every demo issue.
   const reader = { ...jira, getIssue: async (id) => hideDemoLabel(await jira.getIssue(id)) };
 
   const created = [];
-  for (const { summary, description, labels, comments } of ISSUES) {
+  const parents = new Map();
+  for (const { summary, description, labels, comments, epic, parent, done } of ISSUES) {
     const issue = await jira.createIssue({
       project: { key: projectKey },
-      issuetype: { id: type.id },
+      issuetype: { id: (epic && epicType ? epicType : type).id },
+      ...(parent && parents.get(parent) ? { parent: { id: parents.get(parent) } } : {}),
       summary,
       description: doc(description),
       labels: [DEMO_LABEL, ...labels],
@@ -192,6 +226,7 @@ export const seedDemo = async ({ projectId, projectKey }, stores) => {
       throw new Error('Jira refused to create a demo issue');
     }
     created.push(issue);
+    if (epic && epicType) parents.set(summary, issue.id);
     await demo.add(projectId, issue.id);
     let previousId;
     for (const c of comments) {
@@ -207,6 +242,7 @@ export const seedDemo = async ({ projectId, projectKey }, stores) => {
       }
       previousId = comment.id;
     }
+    if (done) await jira.finishIssue(issue.id);
   }
   for (const { id } of created) await checkIssue({ eventType: 'avi:jira:created:issue', issue: { id } }, { ...stores, jira });
   return { issues: created.map((i) => i.key) };

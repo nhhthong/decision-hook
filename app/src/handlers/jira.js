@@ -23,6 +23,19 @@ const client = (as) => {
   return {
     getProject: (key) => read(route`/rest/api/3/project/${key}`),
     createIssue: (fields) => send(route`/rest/api/3/issue`, 'POST', { fields }),
+    // false when the workflow offers no way to a Done status or Jira refuses it; the issue stays where it is.
+    finishIssue: async (issueId) => {
+      const found = await read(route`/rest/api/3/issue/${issueId}/transitions`);
+      const done = found?.transitions?.find((t) => t.to?.statusCategory?.key === 'done');
+      if (!done) return false;
+      // 204 with no body on success, which read() turns into null: ask for the status itself.
+      const moved = await as().requestJira(route`/rest/api/3/issue/${issueId}/transitions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transition: { id: done.id } }),
+      });
+      return moved.ok;
+    },
     addComment: (issueId, body) => send(route`/rest/api/3/issue/${issueId}/comment`, 'POST', { body }),
     // 404 is an issue already gone; false is a refusal (403), anything else that fails is an error.
     deleteIssue: async (issueId) => {

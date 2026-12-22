@@ -6,7 +6,8 @@ import { parseDecision } from '../src/domain/decision.js';
 import { findCandidates } from '../src/domain/candidates.js';
 
 const answers = JSON.parse(readFileSync(new URL('../test/fixtures/seed-v2-answers.json', import.meta.url), 'utf8'));
-const expected = answers.issues.filter((i) => !i.needs);
+// A Done issue is not checked, so it expects no warning and offers no candidates.
+const expected = answers.issues;
 
 // What capture stores: the Decision: comments, the first of a supersede pair already replaced.
 const decisions = [];
@@ -36,7 +37,7 @@ report('decision capture', foundDecisions, wantedDecisions);
 
 const wantedConflicts = expected.flatMap((i) => i.conflictsWith.map((d) => key(i.summary, d)));
 const foundConflicts = ISSUES.flatMap((i, n) =>
-  findCandidates({ id: String(n), labels: i.labels, components: [], text: `${i.summary}\n${i.description}` }, decisions).map((d) => key(i.summary, d.text)),
+  i.done ? [] : findCandidates({ id: String(n), labels: i.labels, components: [], text: `${i.summary}\n${i.description}` }, decisions).map((d) => key(i.summary, d.text)),
 );
 report('conflicts', foundConflicts, wantedConflicts);
-console.log(`not seeded (needs more than createIssue): ${answers.issues.length - expected.length} issues; seeded: ${ISSUES.length} issues, ${ISSUES.reduce((n, i) => n + i.comments.length, 0)} comments`);
+console.log(`seeded: ${ISSUES.length} issues, ${ISSUES.reduce((n, i) => n + i.comments.length, 0)} comments`);
