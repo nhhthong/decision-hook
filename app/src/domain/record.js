@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { decisionSummary } from './list.js';
+import { saveDecision } from './save.js';
 
 export const MAX_TEXT = 500;
 export const MAX_REASON = 2000;
@@ -58,7 +59,7 @@ export const prepareDecision = async (
 export const recordDecision = async (input, deps) => {
   const decision = await prepareDecision(input, deps);
   if (!decision) return null;
-  await deps.store.set(decision.commentId, decision);
+  await saveDecision(deps.store, decision);
   return decision;
 };
 

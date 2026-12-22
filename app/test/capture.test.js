@@ -113,3 +113,9 @@ test('an internal service-desk note stores nothing', async () => {
   await captureComment(event(), f);
   assert.equal(f.saved.size, 0);
 });
+
+test('a comment on a Done ticket is still captured as a decision', async () => {
+  const f = fakes({ on: issue({ status: { statusCategory: { key: 'done' } } }) });
+  await captureComment(event(), f);
+  assert.equal(f.saved.get('555').status, 'active');
+});

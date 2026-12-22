@@ -1,5 +1,6 @@
 import { captureComment } from './capture.js';
 import { checkIssue } from './check.js';
+import { saveDecision } from './save.js';
 
 export const DEMO_LABEL = 'dh-demo';
 
@@ -101,7 +102,7 @@ export const seedDemo = async ({ projectId, projectKey }, stores) => {
       if (!(await decisions.get(comment.id))) throw new Error('The demo comment was not stored: the issue is secured or hidden');
       if (replacesPrevious) {
         const old = await decisions.get(previousId);
-        await decisions.set(previousId, { ...old, status: 'superseded', supersededBy: comment.id, updatedAt: new Date().toISOString() });
+        await saveDecision(decisions, { ...old, status: 'superseded', supersededBy: comment.id, updatedAt: new Date().toISOString() });
       }
       previousId = comment.id;
     }

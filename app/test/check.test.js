@@ -51,14 +51,14 @@ test('words in the description count', async () => {
   assert.equal(f.rows.size, 1);
 });
 
-test('only changes of summary, description, labels or components are checked', async () => {
-  for (const field of ['summary', 'description', 'labels', 'components', 'project']) {
+test('only changes of summary, description, labels, components, project or status are checked', async () => {
+  for (const field of ['summary', 'description', 'labels', 'components', 'project', 'status']) {
     const f = fakes();
-    await checkIssue(updated('status', field), f);
+    await checkIssue(updated('assignee', field), f);
     assert.equal(f.rows.size, 1, field);
   }
   const f = fakes();
-  await checkIssue(updated('status', 'assignee'), f);
+  await checkIssue(updated('assignee', 'priority'), f);
   assert.equal(f.rows.size, 0);
 });
 
@@ -126,5 +126,28 @@ test('a decision the re-score drops loses its open conflict', async () => {
   assert.equal(f.rows.size, 2);
   f.rerank = async (issue, candidates) => [candidates[0]];
   await checkIssue(updated('summary'), f);
+  assert.deepEqual([...f.rows.keys()], ['d1']);
+});
+
+const inStatus = (key) => jiraIssue({ status: { statusCategory: { key } } });
+
+test('a Done ticket is not checked: no candidates, no re-score, no row', async () => {
+  let called = false;
+  const f = fakes({ found: inStatus('done'), rerank: async () => (called = true, []) });
+  await checkIssue(created, f);
+  assert.equal(called, false);
+  assert.deepEqual(f.asked, []);
+  assert.equal(f.rows.size, 0);
+});
+
+test('moving a ticket to Done removes its open conflicts, and reopening checks it again', async () => {
+  const f = fakes({ found: inStatus('indeterminate') });
+  await checkIssue(created, f);
+  assert.equal(f.rows.size, 1);
+  f.jira.getIssueText = async () => inStatus('done');
+  await checkIssue(updated('status'), f);
+  assert.equal(f.rows.size, 0);
+  f.jira.getIssueText = async () => inStatus('new');
+  await checkIssue(updated('status'), f);
   assert.deepEqual([...f.rows.keys()], ['d1']);
 });

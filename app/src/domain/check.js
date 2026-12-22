@@ -2,18 +2,24 @@ import { plainText } from './decision.js';
 import { findCandidates } from './candidates.js';
 
 // A move is checked too: D-3 keeps a decision inside its project.
-const CHECKED_FIELDS = ['summary', 'description', 'labels', 'components', 'project'];
+const CHECKED_FIELDS = ['summary', 'description', 'labels', 'components', 'project', 'status'];
 
-const inputs = ({ fields: f }) => JSON.stringify([f.project.id, f.security, f.summary, f.description, f.labels, f.components]);
+const inputs = ({ fields: f }) => JSON.stringify([f.project.id, f.security, f.summary, f.description, f.labels, f.components, f.status?.statusCategory?.key]);
 
 // Keeps the open conflicts of an issue in step with what the issue says now.
 // `rerank` is the optional LLM step (R7.1); the demo seed leaves it out and keeps the rules result.
 export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, changelog }, { jira, decisions, conflicts, dismissals, rerank = async (issue, candidates) => candidates }) => {
   if (selfGenerated) return;
-  // D-7: every new issue, after that only changes to these fields.
+  // D-7 and D-49: every new issue, after that only changes to these fields.
   if (eventType === 'avi:jira:updated:issue' && !changelog.items.some((i) => CHECKED_FIELDS.includes(i.fieldId ?? i.field))) return;
   const issue = await jira.getIssueText(id);
   if (!issue || issue.fields.security) return;
+
+  // D-49: a Done ticket is not checked; moving to Done clears its warnings, reopening checks it again.
+  if (issue.fields.status?.statusCategory?.key === 'done') {
+    for (const row of await conflicts.listForIssue(issue.id)) await conflicts.remove(issue.id, row.decisionId);
+    return;
+  }
 
   const { project, summary, description, labels, components } = issue.fields;
   const rows = await conflicts.listForIssue(issue.id);
