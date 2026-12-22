@@ -84,7 +84,7 @@ flowchart TD
 ```
 
 ### Re-check on a new decision (`app/src/domain/recheck.js`, `app/src/handlers/recheck.js`)
-`approveSuggestion` queues a job once the decision is saved. `recheckDecision` builds JQL with `recheckJql`, scores tickets in batches of `RECHECK_BATCH` (10) with `scoreTickets` and writes conflict rows.
+`approveSuggestion`, `recordDecisionByKey` (record.js) and supersede (supersede.js) each queue a job once the decision is saved. `recheckDecision` builds JQL with `recheckJql`, scores tickets in batches of `RECHECK_BATCH` (10) with `scoreTickets` and writes conflict rows.
 
 ```mermaid
 sequenceDiagram
