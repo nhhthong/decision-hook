@@ -6,7 +6,7 @@ import { cueDecision, suggestComment } from './suggest.js';
 // Stores the decision a Jira comment states, or suggests one when it only says so (D-49). `jira` returns null for what the app cannot read.
 // Without `suggestions` a comment with a cue is ignored. `extract` is the LLM step (R1.1): it may say the comment is no decision, or give a
 // cleaner text and a reason; null (no step, or the model could not answer) keeps the rules-only suggestion.
-export const captureComment = async ({ selfGenerated, issue: { id: issueId }, comment: { id: commentId } }, { jira, store, suggestions, extract }) => {
+export const captureComment = async ({ selfGenerated, issue: { id: issueId }, comment: { id: commentId } }, { jira, store, suggestions, extract, recheck }) => {
   if (selfGenerated) return;
   const comment = await jira.getComment(issueId, commentId);
   // D-6: nothing is captured from a restricted comment, an internal note or a secured issue.
@@ -31,7 +31,7 @@ export const captureComment = async ({ selfGenerated, issue: { id: issueId }, co
   if (suggestions) await suggestions.remove(commentId);
   const { text, reason } = decision;
   // Create and edit run separately, so saveDecision drops the older copy of the comment.
-  await saveDecision(store, {
+  const saved = {
     commentId,
     issueId: issue.id,
     issueKey: issue.key,
@@ -47,7 +47,10 @@ export const captureComment = async ({ selfGenerated, issue: { id: issueId }, co
     status: existing?.status ?? 'active',
     ...(existing?.supersededBy && { supersededBy: existing.supersededBy }),
     ...(existing?.commentDeleted && { commentDeleted: true }),
-  });
+  };
+  const wrote = await saveDecision(store, saved);
+  // R2.2: a new decision, or a changed text, is checked against the tickets already open.
+  if (wrote && saved.status === 'active' && existing?.text !== text) await recheck?.(saved);
 };
 
 // D-5: deleting a comment keeps the decision; marking it lets read-time checks distinguish deleted from restricted.

@@ -36,6 +36,11 @@ const world = ({ allowed = true, canDelete = true, real = [], refuse = null, sec
       comments.set(id, { id, body, author: { accountId: 'u1' }, created: '2026-12-18T10:00:00.000+0700', updated: '2026-12-18T10:00:00.000+0700' });
       return { id };
     },
+    linkIssues: async (inwardId, outwardId) => {
+      const child = issues.get(inwardId);
+      child.fields.issuelinks = [...(child.fields.issuelinks ?? []), { outwardIssue: { id: outwardId } }];
+      return true;
+    },
     getComment: async (issueId, commentId) => comments.get(commentId) ?? null,
     getIssue: async (id) => issues.get(id) ?? null,
     getIssueText: async (id) => issues.get(id) ?? null,
@@ -165,6 +170,7 @@ test('seed makes an epic with a child under it and moves the Done tickets, which
   assert.equal(epic.fields.issuetype.id, '11');
   assert.equal(named('Add Mongo cache layer').fields.parent.id, epic.id);
   assert.equal(named('Add Mongo cache layer').fields.issuetype.id, '10');
+  assert.equal(named('Add Mongo cache layer').fields.issuelinks, undefined);
   for (const start of ['Move logging', 'Prototype a GraphQL gateway']) assert.equal(named(start).fields.status.statusCategory.key, 'done');
   // The GraphQL spike goes against the REST decision, and a Done ticket gets no warning.
   assert.ok([...w.rows.conflicts.values()].every((r) => r.issueKey !== named('Prototype a GraphQL gateway').key));
@@ -175,6 +181,12 @@ test('a project with no Epic type or no way to Done still gets the whole seed', 
   const result = await seedDemo(input, w.deps);
   assert.equal(result.issues.length, ISSUES.length);
   assert.ok(demoIssues(w).every((i) => i.fields.parent === undefined && i.fields.issuetype.id === '10'));
+  // The child of the epic is linked to it instead, and the check sees the epic decision through that link (#115).
+  const named = (summary) => demoIssues(w).find((i) => i.fields.summary === summary);
+  const epic = named('Platform data storage');
+  const child = named('Add Mongo cache layer');
+  assert.deepEqual(child.fields.issuelinks, [{ outwardIssue: { id: epic.id } }]);
+  assert.ok([...w.rows.conflicts.values()].some((r) => r.issueKey === child.key));
 });
 
 test('a slow list of demo ids keeps every issue while the seed and the delete overlap', async () => {

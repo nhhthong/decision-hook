@@ -1,3 +1,4 @@
+import { keywords } from './candidates.js';
 import { plainText } from './decision.js';
 import { keyFor } from './record.js';
 import { decisionSummary } from './list.js';
@@ -62,7 +63,7 @@ const decidable = async ({ suggestionId, projectId, accountId }, { suggestions, 
 };
 
 // Approve turns the suggestion into a decision through the shared save, keyed by the comment id. Returns the decision, or null.
-export const approveSuggestion = async (input, { suggestions, decisions, jira, user }) => {
+export const approveSuggestion = async (input, { suggestions, decisions, jira, user, recheck }) => {
   const suggestion = await decidable(input, { suggestions, user });
   if (!suggestion) return null;
   // D-6: the comment may have been restricted or deleted, and the issue secured or moved, since the suggestion was made.
@@ -89,6 +90,7 @@ export const approveSuggestion = async (input, { suggestions, decisions, jira, u
       status: 'active',
     };
     await saveDecision(decisions, decision);
+    await recheck?.(decision);
   }
   await suggestions.remove(suggestion.commentId);
   return decision;
@@ -121,4 +123,30 @@ export const proposeDecision = async ({ issue, accountId, text, reason }, { sugg
   });
   const row = await suggestions.get(commentId);
   return { suggestion: { decision: row.text, ...(row.reason && { reason: row.reason }), status: row.status, issue: row.issueKey, date: row.createdAt.slice(0, 10) } };
+};
+
+// R1.3, D-49: the active decisions a new text may replace, best first. A shared keyword is enough when it is at least half of the
+// shorter text ("Actually let's go with GraphQL" against "Use REST, not GraphQL, for the partner API"): the person only gets a question,
+// and declining keeps both. `olderThan` leaves out decisions made after the new one, so two decisions do not each ask to replace the other.
+// shortcut: keyword overlap cannot tell a reversal from a refinement; ask the model here if the question comes up too often.
+export const likelyReplaced = (text, decisions, { exceptId, olderThan } = {}) => {
+  const words = keywords(text);
+  return decisions
+    .filter((d) => d.status === 'active' && d.commentId !== exceptId && (!olderThan || Date.parse(d.createdAt) < Date.parse(olderThan)))
+    .map((decision) => {
+      const theirs = keywords(decision.text);
+      const shared = [...words].filter((w) => theirs.has(w)).length;
+      return { decision, shared, ratio: shared / Math.max(1, Math.min(words.size, theirs.size)) };
+    })
+    .filter((c) => c.shared >= 1 && c.ratio >= 0.5)
+    .sort((a, b) => b.shared - a.shared || b.ratio - a.ratio || b.decision.createdAt.localeCompare(a.decision.createdAt))
+    .map((c) => c.decision);
+};
+
+// The first of the best three the reader may see: a hidden decision is never named (D-6).
+export const replacement = async (text, decisions, projectId, jira, options) => {
+  for (const d of likelyReplaced(text, decisions, options).slice(0, 3)) {
+    if (await visibleOrHidden(d, projectId, jira)) return { commentId: d.commentId, text: d.text };
+  }
+  return null;
 };

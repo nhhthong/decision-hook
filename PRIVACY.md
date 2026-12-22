@@ -13,19 +13,24 @@ Data is kept in Forge hosted storage, separately for each installation (each Jir
 | Record | Fields kept |
 |---|---|
 | Decision | text, reason, status, labels, components, issue id and key, project id, comment id, id of the person who wrote it, created and updated times, the decision that replaced it |
+| Suggestion | text and reason of a suggested decision, status (pending, approved, rejected), issue id and key, project id, comment id, created time |
 | Conflict | issue id and key, project id, decision id, status, created time |
 | Dismissal | issue id, decision id, id of the person who clicked "Not a conflict", time |
-| Setting | one switch per site: LLM re-score, off by default |
+| LLM counter | how many model calls the site made in the current hour; expires after 2 hours |
+| Check marker | a hash of a comment that was checked, so it is not checked twice; expires after 1 day |
 
-A decision is created when someone writes a comment that starts with `Decision:`, approves a suggestion in the issue panel (a comment that says a decision was made, or one proposed by an MCP client), or records one through the Rovo agent. The app reads issue fields, comments and user ids through the Jira API with the scopes `read:jira-work`, `write:jira-work` and `read:jira-user`. It writes to Jira only for the demo data: the Seed demo data button creates demo issues and demo `Decision:` comments, and Delete demo data deletes those issues.
+A decision is created when someone writes a comment that starts with `Decision:`, approves a suggestion in the issue panel (a comment that says a decision was made, or one proposed by an MCP client), records one through the Rovo agent, or supersedes one. A suggestion never counts until a person approves it. The app reads issue fields, comments and user ids through the Jira API with the scopes `read:jira-work`, `write:jira-work` and `read:jira-user`. It writes to Jira only for the demo data: the Seed demo data button creates demo issues and demo `Decision:` comments, and Delete demo data deletes those issues.
 
 ## What the app sends to an AI model
 
-Only when a project administrator turns on the **Re-score conflicts with an LLM** switch on the project page. The setting applies to the whole site. It is off by default.
+The app always uses a Claude model hosted by Atlassian through the Forge LLM module. There is no switch to turn this off in the app. Nothing goes to any other model or server. Four kinds of text go to the model:
 
-With the switch on, when an issue is created or edited the app sends up to three candidate decisions and the issue text to a Claude model hosted by Atlassian through the Forge LLM module. The model drops a candidate it judges not to conflict. Only decisions that the person viewing can see are sent: a decision is left out when its source comment is restricted, or when its issue is secured or moved. If the call fails, the app keeps the rule-based result. A site admin can also disable access to Atlassian-hosted AI models for the app in Atlassian Administration.
+- **Ticket text:** when an issue that is not Done is created or edited, its summary, description, labels and components, with up to 20 candidate decisions (those that share a label, a component or keywords, plus decisions of the parent epic and of directly linked issues). The model drops the candidates that do not conflict.
+- **Comments:** a comment that says a decision was made ("we decided", "let's go with" and similar cues) goes to the model, which extracts the decision text and the reason. A comment on a ticket that is not Done also goes to the model when it shares at least two keywords with an active decision, to see whether it goes against that decision. Other comments are handled by rules and are not sent. A comment whose visibility is restricted is never read.
+- **Decisions of other tickets:** when a decision is saved, the app searches open tickets of the same project that share its labels, components or keywords. It sends the decision and up to 10 tickets per call (summary, description, labels) to the model to see which ticket goes against it. Tickets with a security level are left out before anything is sent.
+- **Decisions:** the decision text and reason travel with every call above.
 
-With the switch off, no issue or decision text goes to an AI model.
+Only decisions that the person viewing can see are sent: a decision is left out when its source comment is restricted, or when its issue is secured or moved. The site may make 100 model calls per hour; the app counts them. When a call fails, times out, gets a 429 or the hour's budget is used up, the app keeps the rule-based result (at most 3 candidates, marked "Not checked by the AI"), and a bulk check of open tickets stores nothing for that batch. A site admin can disable access to Atlassian-hosted AI models for the app in Atlassian Administration.
 
 ## Who can see decisions
 

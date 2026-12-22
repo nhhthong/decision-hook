@@ -67,3 +67,18 @@ test('other forms of a word are the same keyword', () => {
     assert.equal(findCandidates(issue({ text: mine }), [decision({ text: theirs, reason: undefined })]).length, 1, mine);
   }
 });
+
+test('a decision on a related issue is a candidate with nothing else in common, and comes first', () => {
+  const found = findCandidates(
+    issue({ text: 'Add Mongo cache layer', labels: ['x'], related: new Set(['9']) }),
+    [decision({ commentId: 'tagged', labels: ['x'] }), decision({ commentId: 'epic', issueId: '9', text: 'Use PostgreSQL, not MongoDB', labels: [], createdAt: '2020-01-01T00:00:00.000+0700' }), decision({ commentId: 'far', issueId: '8' })],
+  );
+  assert.deepEqual(ids(found), ['epic', 'tagged']);
+});
+
+test('related decisions still count against the cap of 20, and a superseded or own one never joins', () => {
+  const many = Array.from({ length: 25 }, (_, i) => decision({ commentId: `r${i}`, issueId: '9' }));
+  const found = findCandidates(issue({ related: new Set(['9']) }), [...many, decision({ commentId: 'old', issueId: '9', status: 'superseded' }), decision({ commentId: 'mine', issueId: '2' })]);
+  assert.equal(found.length, 20);
+  assert.ok(!ids(found).includes('old') && !ids(found).includes('mine'));
+});

@@ -60,9 +60,17 @@ const DemoButtons = ({ onDone }) => {
 // D-49: the person needs the right to comment on the issue of the suggestion; the answer is empty when they do not have it.
 const Suggestions = ({ suggestions, onChanged }) => {
   const [failed, setFailed] = useState(false);
-  const decide = (name, id) => {
+  const decide = (name, id, replacesId) => {
     setFailed(false);
-    invoke(name, { suggestionId: id }).then((result) => (result ? onChanged() : setFailed(true)), () => setFailed(true));
+    invoke(name, { suggestionId: id }).then(
+      async (result) => {
+        if (!result) return setFailed(true);
+        // "Approve and replace" (R1.3): the old decision is marked superseded by the new one.
+        if (replacesId && !(await invoke('replaceDecision', { oldDecisionId: replacesId, newDecisionId: result.commentId }).catch(() => null))) setFailed(true);
+        return onChanged();
+      },
+      () => setFailed(true),
+    );
   };
   return (
     <Stack space="space.100">
@@ -79,10 +87,12 @@ const Suggestions = ({ suggestions, onChanged }) => {
             <Text>
               Suggested on {s.date} for {s.issue}
             </Text>
+            {s.replaces && <Text>Replaces "{s.replaces.text}"?</Text>}
             <Inline space="space.100">
               <Button appearance="primary" onClick={() => decide('approveSuggestion', s.id)}>
                 Approve
               </Button>
+              {s.replaces && <Button onClick={() => decide('approveSuggestion', s.id, s.replaces.commentId)}>Approve and replace</Button>}
               <Button onClick={() => decide('rejectSuggestion', s.id)}>Reject</Button>
             </Inline>
           </Stack>

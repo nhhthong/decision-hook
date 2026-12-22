@@ -252,3 +252,36 @@ test('a decision marked Not a conflict on the ticket is not a candidate, and a c
   await checkComment(commented, f);
   assert.deepEqual([...f.rows.keys()].sort(), ['other', 'rest']);
 });
+
+const EPIC = decision({ commentId: 'epic', issueId: '50', text: 'Store everything in PostgreSQL, not MongoDB', reason: undefined });
+const child = (fields = {}) => jiraIssue({ summary: 'Add Mongo cache layer', ...fields });
+const seen = async (found) => {
+  const asked = [];
+  const f = fakes({ found, active: [EPIC], rerank: async (issue, candidates) => (asked.push(candidates.map((d) => d.commentId)), { found: candidates, verified: true }) });
+  await checkIssue(created, f);
+  return { asked, rows: [...f.rows.keys()] };
+};
+
+test('a decision on the parent epic is considered for a ticket that shares no word with it', async () => {
+  assert.deepEqual(await seen(child()), { asked: [[]], rows: [] });
+  assert.deepEqual(await seen(child({ parent: { id: '50' } })), { asked: [['epic']], rows: ['epic'] });
+});
+
+test('a decision on a directly linked issue counts, whichever way the link points', async () => {
+  assert.deepEqual((await seen(child({ issuelinks: [{ outwardIssue: { id: '50' } }] }))).rows, ['epic']);
+  assert.deepEqual((await seen(child({ issuelinks: [{ inwardIssue: { id: '50' } }] }))).rows, ['epic']);
+  assert.deepEqual((await seen(child({ issuelinks: [{ outwardIssue: { id: '51' } }] }))).rows, []);
+});
+
+test('a change of the parent or of a link is checked, and an edit made while the check ran is still caught', async () => {
+  for (const field of ['Parent', 'parent', 'Link']) {
+    const f = fakes({ found: child({ parent: { id: '50' } }), active: [EPIC], rerank: async (i, c) => ({ found: c, verified: true }) });
+    await checkIssue({ ...updated('summary'), changelog: { items: [{ field }] } }, f);
+    assert.equal(f.rows.size, 1, field);
+  }
+  const f = fakes({ found: child({ parent: { id: '50' } }), active: [EPIC] });
+  let reads = 0;
+  f.jira.getIssueText = async () => (++reads === 1 ? child({ parent: { id: '50' } }) : child({ parent: { id: '51' } }));
+  await checkIssue(created, f);
+  assert.equal(f.rows.size, 0);
+});

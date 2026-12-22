@@ -8,8 +8,9 @@ Codegeist 2026 entry in Apps for Software Teams, also up for the Best Agents (`r
 
 ## What it does
 
-- A comment that starts with `Decision:` or the Rovo agent creates a decision. A comment that says a decision was made, or one proposed by an MCP client, becomes a suggestion that a person approves or rejects in the issue panel. A person can also mark a decision superseded or retired.
-- When an issue is created or edited, the panel lists active decisions it may conflict with. "Not a conflict" hides a pair for good.
+- A comment that starts with `Decision:` or the Rovo agent creates a decision. A comment that says a decision was made (checked by the LLM), or one proposed by an MCP client, becomes a suggestion that a person approves or rejects in the issue panel. A suggestion that looks like it reverses an active decision asks "Replaces X?". A person can also mark a decision superseded or retired.
+- When an issue that is not Done is created, edited or commented on, the panel lists active decisions it may conflict with, including decisions of its parent epic and of directly linked issues. "Not a conflict" hides a pair for good.
+- When a decision is saved, open tickets of the project that go against it get the warning too, without anyone editing them.
 - The Decision Hook Rovo agent and three MCP tools read and record decisions from Rovo chat or Claude Code.
 
 ## Install
@@ -26,9 +27,9 @@ Only Jira is needed. The app does not use Confluence.
 3. On any issue, comment `Decision: Use PostgreSQL for the orders service`. It appears in the panel.
 4. In Rovo chat, pick the Decision Hook agent and ask "What has this project decided?".
 
-### LLM re-score (always on)
+### LLM (always on)
 
-When an issue that is not Done is created or edited, the app sends up to 20 candidate decisions the viewer can see, plus the issue text, to the Atlassian-hosted Claude model (Forge LLM module). The model drops candidates that don't conflict and ranks the rest. The app pays for these calls, so a site may make 100 of them per hour. When the model cannot answer (error, timeout, a 429, or the hour's budget used up), the best 3 rule matches stay and the panel marks them "Not checked by the AI".
+Cue comments, ticket text and decisions go to the Atlassian-hosted Claude model (Forge LLM module); [PRIVACY.md](PRIVACY.md) lists what is sent. The model judges up to 20 candidate decisions the viewer can see, extracts decisions from comments, and re-checks open tickets when a decision is saved. The app pays for these calls, so a site may make 100 of them per hour. When the model cannot answer (error, timeout, a 429, or the hour's budget used up), the best 3 rule matches stay and the panel marks them "Not checked by the AI". A bulk check of open tickets stores nothing for a batch the model could not judge.
 
 ## MCP tools for Claude Code
 
@@ -55,10 +56,10 @@ Seed the demo data first. Use your project's key for `SCRUM` and any issue you c
 
 1. Call `get-decisions-for` with `projectKey` `SCRUM`. You should see the seeded decisions, each with a `status`, and `"incomplete": false`.
 2. Call `check-against-decisions` with `projectKey` `SCRUM`, `summary` `Add a GraphQL endpoint for partner API` (or `labels` `api`). It should match "Use REST, not GraphQL, for the public partner API".
-3. Call `record-decision` with `projectKey` `SCRUM`, `issueKey` `SCRUM-6` and a short `text`. It returns the new decision with `status` `active`.
-4. Call `get-decisions-for` again. The new decision is in the list and in that issue's panel.
+3. Call `record-decision` with `projectKey` `SCRUM`, `issueKey` `SCRUM-6` and a short `text`. It returns the new decision with `status` `pending`.
+4. Open `SCRUM-6`: the panel lists it under Suggested decisions. Approve it, then call `get-decisions-for` again: it is in the list as `active`.
 
-`record-decision` only adds an active decision. Only a person can supersede one, in the issue panel. The tools run as the app, work inside one project per call and leave out decisions whose source comment is restricted. [skill.md](skill.md) tells an agent when to use each tool. [docs/claude-code-mcp.md](docs/claude-code-mcp.md) has the developer walkthrough.
+`record-decision` only proposes a decision: it stays pending until a person approves it in the issue panel, and only a person can supersede one. The tools run as the app, work inside one project per call and leave out decisions whose source comment is restricted. [skill.md](skill.md) tells an agent when to use each tool. [docs/claude-code-mcp.md](docs/claude-code-mcp.md) has the developer walkthrough.
 
 ### Does it need Rovo?
 
@@ -71,12 +72,13 @@ It was verified with Rovo on. The four-step test ran on a second Jira site, with
 | `jira:issueContext` | Issue panel: decisions, suggestions (approve, reject), possible conflicts, supersede, retire, Not a conflict |
 | `jira:projectPage` | Project overview, demo data buttons |
 | `trigger` | Issue created or edited, comment added or deleted |
-| `llm` (`claude`) | Re-score of up to 20 conflict candidates, within an hourly budget |
+| `consumer` (queue `recheck`) | Re-check of open tickets after a decision is saved |
+| `llm` (`claude`) | Conflict judging, decision extraction and the re-check of open tickets, within an hourly budget |
 | `rovo:agent` | Decision Hook agent, with `list-decisions` and `record-issue-decision` actions |
 | `rovo:mcp` | The three MCP tools |
-| Forge storage | Entities `decision`, `conflict` and `dismissal`, kept per site |
+| Forge storage | Entities `decision`, `suggestion`, `conflict` and `dismissal`, kept per site |
 
-Conflict detection has two stages: rules pick candidates (labels, components, keywords), then the optional LLM layer judges the top 3. See [docs/adr/](docs/adr/).
+Conflict detection has two stages: rules pick candidates (labels, components, keywords, parent epic, linked issues), then the LLM judges up to 20 of them. See [docs/adr/](docs/adr/).
 
 ## Development
 

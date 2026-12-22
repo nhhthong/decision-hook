@@ -23,6 +23,15 @@ const client = (as) => {
   return {
     getProject: (key) => read(route`/rest/api/3/project/${key}`),
     createIssue: (fields) => send(route`/rest/api/3/issue`, 'POST', { fields }),
+    // A plain "Relates" link between two issues; false when Jira refuses it (201 has no body, so read() cannot tell).
+    linkIssues: async (inwardId, outwardId) =>
+      (
+        await as().requestJira(route`/rest/api/3/issueLink`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: { name: 'Relates' }, inwardIssue: { id: inwardId }, outwardIssue: { id: outwardId } }),
+        })
+      ).ok,
     // false when the workflow offers no way to a Done status or Jira refuses it; the issue stays where it is.
     finishIssue: async (issueId) => {
       const found = await read(route`/rest/api/3/issue/${issueId}/transitions`);
@@ -44,10 +53,13 @@ const client = (as) => {
       if (!response.ok && response.status !== 404) throw new Error(`Jira answered ${response.status}`);
       return true;
     },
+    // JQL through the enhanced search; the first 50 issues only.
+    searchIssues: async (jql) =>
+      (await send(route`/rest/api/3/search/jql`, 'POST', { jql, maxResults: 50, fields: ['project', 'labels', 'components', 'security', 'summary', 'description', 'status'] }))?.issues ?? [],
     getComment: (issueId, commentId) => read(route`/rest/api/3/issue/${issueId}/comment/${commentId}`),
     getIssue: (issueId) => read(route`/rest/api/3/issue/${issueId}?fields=project,labels,components,security`),
     getIssueText: (issueId) =>
-      read(route`/rest/api/3/issue/${issueId}?fields=project,labels,components,security,summary,description,status`),
+      read(route`/rest/api/3/issue/${issueId}?fields=project,labels,components,security,summary,description,status,parent,issuelinks`),
     canComment: (issueId) => mine(route`/rest/api/3/mypermissions?issueId=${issueId}&permissions=ADD_COMMENTS`, 'ADD_COMMENTS'),
     canAdminister: (projectKey) =>
       mine(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=ADMINISTER_PROJECTS`, 'ADMINISTER_PROJECTS'),
