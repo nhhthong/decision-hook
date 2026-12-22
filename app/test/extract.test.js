@@ -42,7 +42,8 @@ test('an error, a slow answer, a bad answer or a used-up budget gives null and, 
     { reply: new Error('Jira answered 429') },
     { reply: () => new Promise(() => {}), timeoutMs: 5 },
     { reply: answer('not json') },
-    { reply: answer({ decision: 'Use REST' }) },
+    { reply: answer({ reason: 'only a reason' }) },
+    { reply: answer({ is_decision: 'yes', decision: 'Use REST' }) },
     { reply: answer({ is_decision: true, decision: '' }) },
     { reply: answer({ is_decision: true, decision: 'x'.repeat(501) }) },
     { reply: { choices: [] } },
@@ -106,4 +107,9 @@ test('a comment without a cue never reaches the model', async () => {
   const { rows, calls } = await capture(() => ({ isDecision: true, text: 'x' }), 'LGTM, thanks');
   assert.equal(rows.size, 0);
   assert.equal(calls(), 0);
+});
+
+test('a decision text without the yes or no still counts as a decision', async () => {
+  const { result } = await run({ reply: answer({ decision: 'Use REST', reason: '' }) });
+  assert.deepEqual(result, { isDecision: true, text: 'Use REST' });
 });

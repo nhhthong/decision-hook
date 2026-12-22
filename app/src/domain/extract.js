@@ -12,7 +12,7 @@ const TOOL = {
         decision: { type: 'string', description: 'One short sentence in the imperative, for example "Use REST for the partner API". Empty when is_decision is false.' },
         reason: { type: 'string', description: 'Why, only when the comment says so. Otherwise empty.' },
       },
-      required: ['is_decision'],
+      required: ['is_decision', 'decision', 'reason'],
     },
   },
 };
@@ -28,9 +28,12 @@ const prompt = (text) =>
 const parse = (response) => {
   const raw = response.choices[0].message.tool_calls[0].function.arguments;
   const answer = typeof raw === 'string' ? JSON.parse(raw) : raw;
-  if (typeof answer.is_decision !== 'boolean') throw new Error('the model gave no yes or no');
-  if (!answer.is_decision) return { isDecision: false };
   const text = typeof answer.decision === 'string' ? answer.decision.trim() : '';
+  // Seen on dev (N-69): now and then the model leaves is_decision out and still gives the decision text; a text means yes.
+  // Names and types only in the error, never text.
+  if (answer.is_decision === undefined && text) answer.is_decision = true;
+  if (typeof answer.is_decision !== 'boolean') throw new Error(`the model gave no yes or no (keys ${Object.keys(answer)}, is_decision ${typeof answer.is_decision})`);
+  if (!answer.is_decision) return { isDecision: false };
   if (!text || text.length > MAX_TEXT) throw new Error('the model gave no usable decision text');
   const reason = typeof answer.reason === 'string' ? answer.reason.trim().slice(0, MAX_REASON) : '';
   return { isDecision: true, text, ...(reason && { reason }) };
