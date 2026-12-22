@@ -61,3 +61,17 @@ test('a retired decision is never flagged still valid', async () => {
   );
   assert.deepEqual(data.decisions, [retired]);
 });
+
+test('a counter that cannot be read leaves the panel without Still valid?', async () => {
+  const data = await panelData(
+    { issueId: '2', projectId: 'p1' },
+    {
+      decisions: { listForIssue: async () => [active('s1', 'form:a')], get: async () => undefined },
+      conflicts: { listForIssue: async () => [] },
+      dismissals: { get: async () => undefined, count: async () => { throw new Error('kvs down'); } },
+      jira: { getIssue: async (id) => issues[id] ?? null },
+    },
+  );
+  assert.equal(data.decisions.length, 1);
+  assert.equal(data.decisions[0].stillValid, undefined);
+});

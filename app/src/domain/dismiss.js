@@ -4,8 +4,6 @@ export const dismissConflict = async ({ issueId, projectId, decisionId, accountI
   if (!accountId || typeof decisionId !== 'string') return;
   // Not "is it shown now": the row may be gone because the issue changed while the panel was open.
   if ((await decisions.get(decisionId))?.projectId !== projectId) return;
-  const added = await dismissals.add({ issueId, decisionId, dismissedBy: accountId, dismissedAt: new Date().toISOString() });
-  // D-50: only a new row counts, so a second click on the same ticket is not a second ticket.
-  if (added) await dismissals.countUp(decisionId);
+  await dismissals.add({ issueId, decisionId, dismissedBy: accountId, dismissedAt: new Date().toISOString() });
   await conflicts.remove(issueId, decisionId);
 };

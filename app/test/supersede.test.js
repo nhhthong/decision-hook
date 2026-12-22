@@ -170,3 +170,14 @@ test('rolls back old decision to active if writing the new decision fails', asyn
   assert.equal(f.saved.size, 1);
   assert.equal(f.saved.get('555').status, 'active');
 });
+
+test('does not create the new decision when the old one was changed after this call began', async () => {
+  const f = fakes({ initial: [oldDecision({ updatedAt: '2999-01-01T00:00:00.000Z' })] });
+  const result = await supersedeDecision(
+    { issueId: '10001', projectId: '10000', accountId: 'user-2', oldDecisionId: '555', text: 'Use Postgres' },
+    f,
+  );
+  assert.equal(result, null);
+  assert.equal(f.saved.size, 1);
+  assert.equal(f.saved.get('555').status, 'active');
+});

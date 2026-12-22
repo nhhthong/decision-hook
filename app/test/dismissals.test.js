@@ -11,6 +11,9 @@ const kvs = `const rows = new Map();
       if (value.decisionId === 'down') throw new Error('storage down');
       rows.set(key, value);
     },
+    query: () => ({ index: (name, { partition }) => ({ limit: () => ({ getMany: async () => ({
+      results: [...rows.values()].filter((v) => v.decisionId === partition[0]).map((value) => ({ value })),
+    }) }) }) }),
   }), get: async (key) => rows.get(key), set: async (key, value) => void rows.set(key, value) };`;
 registerHooks({
   resolve: (specifier, context, next) =>
@@ -30,16 +33,10 @@ test('a failure that is not a taken key is not swallowed', async () => {
   await assert.rejects(dismissalStore.add({ issueId: '2', decisionId: 'down' }), /storage down/);
 });
 
-test('add says whether it made the row', async () => {
-  const record = { issueId: '3', decisionId: 'd2', dismissedBy: 'alice' };
-  assert.equal(await dismissalStore.add(record), true);
-  assert.equal(await dismissalStore.add({ ...record, dismissedBy: 'bob' }), false);
-});
-
-test('the count of a decision starts at 0 and goes up by one', async () => {
+test('the count of a decision is the number of tickets that dismissed it', async () => {
   assert.equal(await dismissalStore.count('d9'), 0);
-  await dismissalStore.countUp('d9');
-  await dismissalStore.countUp('d9');
-  assert.equal(await dismissalStore.count('d9'), 2);
+  await Promise.all(['5', '6', '7'].map((issueId) => dismissalStore.add({ issueId, decisionId: 'd9', dismissedBy: 'alice' })));
+  await dismissalStore.add({ issueId: '5', decisionId: 'd9', dismissedBy: 'bob' });
+  assert.equal(await dismissalStore.count('d9'), 3);
   assert.equal(await dismissalStore.count('d8'), 0);
 });

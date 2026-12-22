@@ -23,7 +23,8 @@ export const supersedeDecision = async (
     supersededBy: created.commentId,
     updatedAt: created.updatedAt,
   };
-  await saveDecision(decisions, replaced);
+  // A newer stored copy drops this write: nothing was superseded, so the new decision must not be created.
+  if (!(await saveDecision(decisions, replaced))) return null;
   try {
     await saveDecision(decisions, created);
   } catch (error) {

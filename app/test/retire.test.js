@@ -72,3 +72,16 @@ test('a retired decision is not a candidate for a conflict', () => {
   assert.equal(findCandidates(issue, [stored()]).length, 1);
   assert.deepEqual(findCandidates(issue, [stored({ status: 'retired' })]), []);
 });
+
+test('a supersede that lands while the permission is checked is not overwritten', async () => {
+  const f = fakes();
+  const user = {
+    canComment: async () => {
+      f.saved.set('555', stored({ status: 'superseded', supersededBy: 'form:new' }));
+      return true;
+    },
+  };
+  assert.equal(await retire({ decisions: f.decisions, user }), null);
+  assert.equal(f.saved.get('555').status, 'superseded');
+  assert.equal(f.saved.get('555').supersededBy, 'form:new');
+});

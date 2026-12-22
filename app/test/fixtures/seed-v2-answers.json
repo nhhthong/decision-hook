@@ -310,6 +310,16 @@
           "decision": "Drop the plain text log files"
         }
       ]
+    },
+    {
+      "summary": "Prototype a GraphQL gateway",
+      "needs": "a Done status: createIssue cannot transition an issue. Expected: no warning, a Done ticket is not checked even though it goes against the REST decision",
+      "description": "Spike done last quarter.",
+      "labels": [
+        "api"
+      ],
+      "conflictsWith": [],
+      "comments": []
     }
   ]
 }
