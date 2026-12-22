@@ -184,7 +184,7 @@ const hideDemoLabel = (issue) =>
 // Removes the demo issues this app made in the project (its own list, which a person cannot edit), their stored rows, and the
 // conflicts that point to their decisions. jira is the app: the person needs no permission of their own. Returns null when Jira
 // refuses the delete (the project gives the app no Delete Issues permission).
-export const deleteDemo = async ({ projectId }, { jira, decisions, conflicts, dismissals, demo }) => {
+export const deleteDemo = async ({ projectId }, { jira, decisions, conflicts, dismissals, suggestions, demo }) => {
   const ids = await demo.list(projectId);
   const inProject = await conflicts.listForProject(projectId);
   const turn = inTurn();
@@ -198,6 +198,7 @@ export const deleteDemo = async ({ projectId }, { jira, decisions, conflicts, di
       for (const c of pointing) await conflicts.remove(c.issueId, c.decisionId);
       for (const c of await conflicts.listForIssue(id)) await conflicts.remove(c.issueId, c.decisionId);
       for (const d of await dismissals.listForIssue(id)) await dismissals.remove(d.issueId, d.decisionId);
+      for (const s of await suggestions.listForIssue(id)) await suggestions.remove(s.commentId);
       for (const d of own) await decisions.remove(d.commentId);
       if ((await jira.deleteIssue(id)) === false) return true;
       await turn(() => demo.remove(projectId, id));
@@ -212,7 +213,7 @@ export const deleteDemo = async ({ projectId }, { jira, decisions, conflicts, di
 // decision rows and conflicts are written here, the same way the comment and issue handlers write them.
 // jira is the app. Returns null when Jira refuses the first issue (the project gives the app no Create Issues permission).
 export const seedDemo = async ({ projectId, projectKey }, stores) => {
-  const { jira, decisions, demo } = stores;
+  const { jira, decisions, suggestions, demo } = stores;
   if ((await deleteDemo({ projectId }, stores)) === null) return null;
 
   const types = (await jira.getProject(projectKey))?.issueTypes ?? [];
@@ -241,8 +242,9 @@ export const seedDemo = async ({ projectId, projectKey }, stores) => {
     for (const c of comments) {
       const comment = await jira.addComment(issue.id, commentDoc(c));
       if (!comment) throw new Error('Jira refused to add a demo comment');
+      // Jira's triggers ignore what the app does itself, so a comment with a cue becomes a suggestion here, as it would from a person.
+      await captureComment({ issue: { id: issue.id }, comment: { id: comment.id } }, { jira: reader, store: decisions, suggestions });
       if (c.say) continue;
-      await captureComment({ issue: { id: issue.id }, comment: { id: comment.id } }, { jira: reader, store: decisions });
       // Nothing is stored for a secured issue (D-6): say so instead of leaving a demo with no decisions.
       if (!(await decisions.get(comment.id))) throw new Error('The demo comment was not stored: the issue is secured or hidden');
       if (c.replacesPrevious) {

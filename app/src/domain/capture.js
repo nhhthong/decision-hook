@@ -1,19 +1,29 @@
 import { parseDecision } from './decision.js';
 import { commentVisible } from './visible.js';
 import { saveDecision } from './save.js';
+import { cueDecision, suggestComment } from './suggest.js';
 
-// Stores the decision a Jira comment states. `jira` returns null for what the app cannot read.
-export const captureComment = async ({ selfGenerated, issue: { id: issueId }, comment: { id: commentId } }, { jira, store }) => {
+// Stores the decision a Jira comment states, or suggests one when it only says so (D-49). `jira` returns null for what the app cannot read.
+// Without `suggestions` a comment with a cue is ignored.
+export const captureComment = async ({ selfGenerated, issue: { id: issueId }, comment: { id: commentId } }, { jira, store, suggestions }) => {
   if (selfGenerated) return;
   const comment = await jira.getComment(issueId, commentId);
   // D-6: nothing is captured from a restricted comment, an internal note or a secured issue.
   if (!commentVisible(comment)) return;
   const decision = parseDecision(comment.body);
-  if (!decision) return;
+  const cue = !decision && suggestions ? cueDecision(comment.body) : null;
+  if (!decision && !cue) return;
   const issue = await jira.getIssue(issueId);
   if (!issue || issue.fields.security) return;
 
   const existing = await store.get(commentId);
+  if (!decision) {
+    // A comment that already holds a decision (approved earlier, or edited into a `Decision:`) needs no suggestion.
+    if (!existing) await suggestComment({ comment, issue, text: cue }, { suggestions });
+    return;
+  }
+  // The comment now states its decision itself: an open suggestion for it is moot.
+  if (suggestions) await suggestions.remove(commentId);
   const { text, reason } = decision;
   // Create and edit run separately, so saveDecision drops the older copy of the comment.
   await saveDecision(store, {

@@ -26,9 +26,9 @@ Only Jira is needed. The app does not use Confluence.
 3. On any issue, comment `Decision: Use PostgreSQL for the orders service`. It appears in the panel.
 4. In Rovo chat, pick the Decision Hook agent and ask "What has this project decided?".
 
-### LLM re-score (off by default)
+### LLM re-score (always on)
 
-A project admin can turn on **Re-score conflicts with an LLM** on the project page. It applies to the whole site. When an issue is created or edited, the app then sends up to 3 candidate decisions the viewer can see, plus the issue text, to the Atlassian-hosted Claude model (Forge LLM module). The model drops candidates that don't conflict. With the switch off, no issue or decision text goes to an AI model. If the call fails, the rule-based result stays.
+When an issue that is not Done is created or edited, the app sends up to 20 candidate decisions the viewer can see, plus the issue text, to the Atlassian-hosted Claude model (Forge LLM module). The model drops candidates that don't conflict and ranks the rest. The app pays for these calls, so a site may make 100 of them per hour. When the model cannot answer (error, timeout, a 429, or the hour's budget used up), the best 3 rule matches stay and the panel marks them "Not checked by the AI".
 
 ## MCP tools for Claude Code
 
@@ -69,9 +69,9 @@ It was verified with Rovo on. The four-step test ran on a second Jira site, with
 | Forge module | Used for |
 |---|---|
 | `jira:issueContext` | Issue panel: decisions, possible conflicts, Record decision, supersede, Not a conflict |
-| `jira:projectPage` | Project overview, demo data buttons, LLM switch |
+| `jira:projectPage` | Project overview, demo data buttons |
 | `trigger` | Issue created or edited, comment added or deleted |
-| `llm` (`claude`) | Optional re-score of the top 3 conflict candidates |
+| `llm` (`claude`) | Re-score of up to 20 conflict candidates, within an hourly budget |
 | `rovo:agent` | Decision Hook agent, with `list-decisions` and `record-issue-decision` actions |
 | `rovo:mcp` | The three MCP tools |
 | Forge storage | Entities `decision`, `conflict` and `dismissal`, kept per site |

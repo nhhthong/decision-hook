@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Heading, Inline, Lozenge, SectionMessage, Stack, Text, Toggle } from '@forge/react';
+import ForgeReconciler, { Button, Heading, Inline, Lozenge, SectionMessage, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { EmptyState, ErrorState, Loading } from './states.jsx';
 
@@ -57,37 +57,36 @@ const DemoButtons = ({ onDone }) => {
   );
 };
 
-// R7.1: one switch for the whole site, off until someone turns it on.
-const RerankSwitch = () => {
-  const [on, setOn] = useState(null);
+// D-49: the person needs the right to comment on the issue of the suggestion; the answer is empty when they do not have it.
+const Suggestions = ({ suggestions, onChanged }) => {
   const [failed, setFailed] = useState(false);
-  const [denied, setDenied] = useState(false);
-  useEffect(() => {
-    invoke('getRerank').then(setOn, () => setFailed(true));
-  }, []);
-  const change = () => {
+  const decide = (name, id) => {
     setFailed(false);
-    setDenied(false);
-    // Anything but a boolean (null, or undefined once it crosses the bridge): the person is not a project administrator.
-    invoke('setRerank', { on: !on }).then((next) => (typeof next === 'boolean' ? setOn(next) : setDenied(true)), () => setFailed(true));
+    invoke(name, { suggestionId: id }).then((result) => (result ? onChanged() : setFailed(true)), () => setFailed(true));
   };
   return (
-    <Stack space="space.100" alignInline="start">
-      <Inline space="space.100" alignBlock="center">
-        <Toggle id="rerank" isChecked={on === true} isDisabled={on === null} onChange={change} />
-        <Text>Re-score conflicts with an LLM</Text>
-      </Inline>
-      <Text>When on, the three best matches of a new or edited issue are sent to a Forge LLM, which may drop one it judges not conflicting. If it fails, the rule matches are kept.</Text>
-      {denied && (
-        <SectionMessage appearance="warning">
-          <Text>Only a project administrator can change this switch.</Text>
-        </SectionMessage>
-      )}
+    <Stack space="space.100">
       {failed && (
         <SectionMessage appearance="error">
-          <Text>The switch could not be read or saved. Try again.</Text>
+          <Text>Nothing was changed. You may need permission to comment on that issue, or the comment may have changed.</Text>
         </SectionMessage>
       )}
+      <Section title="Suggested decisions" empty="No comment is waiting to become a decision.">
+        {suggestions.map((s) => (
+          <Stack key={s.id} space="space.050" alignInline="start">
+            <Text>{s.text}</Text>
+            <Text>
+              Suggested on {s.date} from a comment on {s.issue}
+            </Text>
+            <Inline space="space.100">
+              <Button appearance="primary" onClick={() => decide('approveSuggestion', s.id)}>
+                Approve
+              </Button>
+              <Button onClick={() => decide('rejectSuggestion', s.id)}>Reject</Button>
+            </Inline>
+          </Stack>
+        ))}
+      </Section>
     </Stack>
   );
 };
@@ -111,7 +110,7 @@ const App = () => {
     );
   }
 
-  const { decisions, conflicts, history, incomplete } = data;
+  const { decisions, conflicts, history, suggestions, incomplete } = data;
   return (
     <Stack space="space.300">
       {failed && (
@@ -124,13 +123,13 @@ const App = () => {
           <Text>Some decisions could not be checked, or the project has more than are shown.</Text>
         </SectionMessage>
       )}
-      <RerankSwitch />
       <DemoButtons onDone={load} />
       <Section title="Decisions" empty="No decisions yet. Record one on an issue, or start a comment with &quot;Decision:&quot;.">
         {decisions.map((d, i) => (
           <Decision key={`${i}-${d.issue}`} decision={d} />
         ))}
       </Section>
+      <Suggestions suggestions={suggestions} onChanged={load} />
       <Section title="Open conflicts" empty="No open conflicts.">
         {conflicts.map((c, i) => (
           <Stack key={`${i}-${c.issue}`} space="space.050">

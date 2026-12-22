@@ -32,11 +32,12 @@ test('hides a decision whose comment is no longer readable in sourceVisible, pan
     {
       decisions: { listForIssue: async () => [restricted], get: async () => restricted },
       conflicts: { listForIssue: async () => [{ issueId: 'i2', decisionId: 'c1' }] },
+      suggestions: { listForIssue: async () => [], listForProject: async () => [] },
       dismissals: { get: async () => null },
       jira,
     },
   );
-  assert.deepEqual(panel, { decisions: [], conflicts: [] });
+  assert.deepEqual(panel, { decisions: [], conflicts: [], suggestions: [] });
 
   const listed = await listDecisions(
     { projectKey: 'DESIGN' },
@@ -84,10 +85,11 @@ test('panelData isolates getComment errors and sourceVisible handles non-string 
     {
       decisions: { listForIssue: async () => [d1, d2], get: async () => d1 },
       conflicts: { listForIssue: async () => [{ issueId: 'i2', decisionId: 'c1' }] },
+      suggestions: { listForIssue: async () => [], listForProject: async () => [] },
       dismissals: { get: async () => null, count: async () => 0 },
       jira,
     },
   );
-  assert.deepEqual(panel, { decisions: [d2], conflicts: [] });
+  assert.deepEqual(panel, { decisions: [d2], conflicts: [], suggestions: [] });
   assert.equal(await sourceVisible({ issueId: 'i1', commentId: 123 }, 'p1', { ...jira, getComment: async () => null }), false);
 });

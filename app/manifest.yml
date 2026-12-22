@@ -265,6 +265,40 @@ app:
           # No longer written. A deployed attribute cannot be removed.
           status:
             type: string
+          # D-49: true when the rules matched and the model could not check it.
+          unverified:
+            type: boolean
+          createdAt:
+            type: string
+        indexes:
+          - name: by-issue
+            partition:
+              - issueId
+            range:
+              - createdAt
+          - name: by-project
+            partition:
+              - projectId
+            range:
+              - createdAt
+      # D-49: a comment that says a decision was made, waiting for a person. The key is the comment id.
+      - name: suggestion
+        attributes:
+          issueId:
+            type: string
+          issueKey:
+            type: string
+          projectId:
+            type: string
+          commentId:
+            type: string
+          text:
+            type: string
+          authorId:
+            type: string
+          # pending or rejected; an approved suggestion is deleted.
+          status:
+            type: string
           createdAt:
             type: string
         indexes:

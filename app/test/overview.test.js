@@ -33,6 +33,7 @@ const overview = ({ rows = [], conflictRows = [], dismissed = [], issues = {}, c
         get: async (id) => rows.find((d) => d.commentId === id),
       },
       conflicts: { listForProject: async () => conflictRows },
+      suggestions: { listForIssue: async () => [], listForProject: async () => [] },
       dismissals: { get: async (issueId, decisionId) => (dismissed.includes(`${issueId}-${decisionId}`) ? {} : undefined) },
       jira: {
         getIssue: async (id) => {
@@ -68,7 +69,7 @@ test('decisions come newest first with reason, date and source issue; a supersed
 });
 
 test('an empty project gives empty lists', async () => {
-  assert.deepEqual(await overview(), { decisions: [], history: [], conflicts: [], incomplete: false });
+  assert.deepEqual(await overview(), { decisions: [], history: [], conflicts: [], suggestions: [], incomplete: false });
 });
 
 test('an open conflict shows the issue and the decision; a dismissed one is not shown', async () => {

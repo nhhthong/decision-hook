@@ -15,6 +15,7 @@ const panel = (stored, rows = Object.keys(stored).map((decisionId) => ({ decisio
     {
       decisions: { listForIssue: async () => [own], get: async (id) => stored[id] },
       conflicts: { listForIssue: async () => rows },
+      suggestions: { listForIssue: async () => [], listForProject: async () => [] },
       dismissals: {
         get: async (issueId, decisionId) => (dismissed.includes(decisionId) ? {} : undefined),
         count: async (decisionId) => counts[decisionId] ?? 0,
@@ -28,7 +29,7 @@ const active = (issueId, commentId) => ({ commentId, issueId, status: 'active' }
 test('the panel gets the issue decisions and the open conflicts whose decision is still active', async () => {
   const stored = { a: active('s1'), b: { issueId: 's1', status: 'superseded' }, c: active('s1') };
   const data = await panel(stored, [{ decisionId: 'a' }, { decisionId: 'b' }, { decisionId: 'c' }, { decisionId: 'gone' }], ['c']);
-  assert.deepEqual(data, { decisions: [own], conflicts: [stored.a] });
+  assert.deepEqual(data, { decisions: [own], conflicts: [stored.a], suggestions: [] });
 });
 
 test('a decision whose source is now secured, moved away or unreadable is not shown', async () => {
@@ -55,6 +56,7 @@ test('a retired decision is never flagged still valid', async () => {
     {
       decisions: { listForIssue: async () => [retired] },
       conflicts: { listForIssue: async () => [] },
+      suggestions: { listForIssue: async () => [], listForProject: async () => [] },
       dismissals: { count: async () => 9 },
       jira: { getIssue: async () => issues[2] },
     },
@@ -68,10 +70,17 @@ test('a counter that cannot be read leaves the panel without Still valid?', asyn
     {
       decisions: { listForIssue: async () => [active('s1', 'form:a')], get: async () => undefined },
       conflicts: { listForIssue: async () => [] },
+      suggestions: { listForIssue: async () => [], listForProject: async () => [] },
       dismissals: { get: async () => undefined, count: async () => { throw new Error('kvs down'); } },
       jira: { getIssue: async (id) => issues[id] ?? null },
     },
   );
   assert.equal(data.decisions.length, 1);
   assert.equal(data.decisions[0].stillValid, undefined);
+});
+
+test('a conflict row the model could not check shows as unverified, and one it checked does not', async () => {
+  const stored = { a: active('s1'), b: active('s1') };
+  const data = await panel(stored, [{ decisionId: 'a', unverified: true }, { decisionId: 'b' }]);
+  assert.deepEqual(data.conflicts.map((d) => d.unverified), [true, undefined]);
 });

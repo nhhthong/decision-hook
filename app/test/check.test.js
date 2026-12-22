@@ -36,7 +36,7 @@ const updated = (...fields) => ({
 });
 
 test('a new issue gets an open conflict against a decision of its project', async () => {
-  const f = fakes();
+  const f = fakes({ rerank: async (issue, candidates) => ({ found: candidates, verified: true }) });
   await checkIssue(created, f);
   assert.deepEqual(f.asked, ['p1']);
   const [{ createdAt, ...row }] = [...f.rows.values()];
@@ -113,7 +113,7 @@ test('the re-score sees the issue text and the rule candidates, and only its kep
   const seen = [];
   const f = fakes({
     active: [decision(), decision({ commentId: 'd2' })],
-    rerank: async (issue, candidates) => (seen.push({ issue, ids: candidates.map((d) => d.commentId) }), [candidates[1]]),
+    rerank: async (issue, candidates) => (seen.push({ issue, ids: candidates.map((d) => d.commentId) }), { found: [candidates[1]], verified: true }),
   });
   await checkIssue(created, f);
   assert.deepEqual(seen, [{ issue: { text: 'Add MongoDB database for data\n', projectId: 'p1' }, ids: ['d1', 'd2'] }]);
@@ -124,7 +124,7 @@ test('a decision the re-score drops loses its open conflict', async () => {
   const f = fakes({ active: [decision(), decision({ commentId: 'd2' })] });
   await checkIssue(created, f);
   assert.equal(f.rows.size, 2);
-  f.rerank = async (issue, candidates) => [candidates[0]];
+  f.rerank = async (issue, candidates) => ({ found: [candidates[0]], verified: true });
   await checkIssue(updated('summary'), f);
   assert.deepEqual([...f.rows.keys()], ['d1']);
 });
@@ -133,7 +133,7 @@ const inStatus = (key) => jiraIssue({ status: { statusCategory: { key } } });
 
 test('a Done ticket is not checked: no candidates, no re-score, no row', async () => {
   let called = false;
-  const f = fakes({ found: inStatus('done'), rerank: async () => (called = true, []) });
+  const f = fakes({ found: inStatus('done'), rerank: async () => (called = true, { found: [], verified: true }) });
   await checkIssue(created, f);
   assert.equal(called, false);
   assert.deepEqual(f.asked, []);
@@ -150,4 +150,20 @@ test('moving a ticket to Done removes its open conflicts, and reopening checks i
   f.jira.getIssueText = async () => inStatus('new');
   await checkIssue(updated('status'), f);
   assert.deepEqual([...f.rows.keys()], ['d1']);
+});
+
+test('a conflict the model could not check is stored as unverified, and written again once it is checked', async () => {
+  const f = fakes({ rerank: async (issue, candidates) => ({ found: candidates, verified: false }) });
+  await checkIssue(created, f);
+  assert.equal(f.rows.get('d1').unverified, true);
+  f.rerank = async (issue, candidates) => ({ found: candidates, verified: true });
+  await checkIssue(updated('summary'), f);
+  assert.equal(f.rows.get('d1').unverified, undefined);
+});
+
+test('without a re-score step the best rule matches are stored as unverified', async () => {
+  const f = fakes({ active: [1, 2, 3, 4, 5].map((n) => decision({ commentId: `d${n}` })) });
+  await checkIssue(created, f);
+  assert.equal(f.rows.size, 3);
+  assert.ok([...f.rows.values()].every((r) => r.unverified === true));
 });

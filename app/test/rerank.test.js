@@ -12,33 +12,31 @@ const answer = (decisions, asObject = false) => ({
 });
 const scored = (...rows) => answer(rows.map(([id, conflict, score]) => ({ id, conflict, score })));
 
-const run = async ({ enabled = async () => true, visible = async () => true, chat, timeoutMs = 1000 } = {}) => {
+const open = { take: async () => true };
+
+const run = async ({ visible = async () => true, chat, timeoutMs = 1000, budget = open, list = candidates } = {}) => {
   const calls = [];
-  const result = await rerank(issue, candidates, {
-    enabled,
+  const { found, verified } = await rerank(issue, list, {
     visible,
     timeoutMs,
+    budget,
     chat: async (request) => (calls.push(request), chat(request)),
   });
-  return { calls, ids: result.map((d) => d.commentId), result };
+  return { calls, ids: found.map((d) => d.commentId), found, verified };
 };
 
-test('switch off makes no call and returns the candidates', async () => {
-  const { calls, result } = await run({ enabled: async () => false, chat: async () => assert.fail('called') });
+test('no candidates, no call and no budget spent', async () => {
+  const budget = { take: async () => assert.fail('budget taken') };
+  const { calls, found, verified } = await run({ list: [], budget, chat: async () => assert.fail('called') });
   assert.equal(calls.length, 0);
-  assert.equal(result, candidates);
+  assert.deepEqual(found, []);
+  assert.equal(verified, true);
 });
 
-test('no candidates, no call', async () => {
-  let called = false;
-  const result = await rerank(issue, [], { enabled: async () => true, visible: async () => true, chat: async () => (called = true), timeoutMs: 1000 });
-  assert.deepEqual(result, []);
-  assert.equal(called, false);
-});
-
-test('the kept order follows the model score', async () => {
-  const { ids } = await run({ chat: async () => scored(['d1', true, 0.2], ['d2', true, 0.9], ['d3', true, 0.5]) });
+test('the kept order follows the model score, and the answer is verified', async () => {
+  const { ids, verified } = await run({ chat: async () => scored(['d1', true, 0.2], ['d2', true, 0.9], ['d3', true, 0.5]) });
   assert.deepEqual(ids, ['d2', 'd3', 'd1']);
+  assert.equal(verified, true);
 });
 
 test('a candidate the model judges not conflicting is dropped', async () => {
@@ -46,12 +44,18 @@ test('a candidate the model judges not conflicting is dropped', async () => {
   assert.deepEqual(ids, ['d1', 'd3']);
 });
 
+test('the model may drop every candidate and that answer is verified', async () => {
+  const { ids, verified } = await run({ chat: async () => scored(['d1', false, 0], ['d2', false, 0], ['d3', false, 0]) });
+  assert.deepEqual(ids, []);
+  assert.equal(verified, true);
+});
+
 test('arguments as an object work too', async () => {
   const { ids } = await run({ chat: async () => answer([{ id: 'd1', conflict: true, score: 1 }, { id: 'd2', conflict: false, score: 0 }, { id: 'd3', conflict: true, score: 0.5 }], true) });
   assert.deepEqual(ids, ['d1', 'd3']);
 });
 
-test('only the issue text, the three candidates and the tool go to the model', async () => {
+test('only the issue text, the candidates and the tool go to the model', async () => {
   const { calls } = await run({ chat: async () => scored(['d1', true, 1], ['d2', true, 1], ['d3', true, 1]) });
   assert.equal(calls.length, 1);
   const [{ messages, tools, tool_choice: choice }] = calls;
@@ -62,11 +66,22 @@ test('only the issue text, the three candidates and the tool go to the model', a
   assert.deepEqual(choice, { type: 'function', function: { name: tools[0].function.name } });
 });
 
-// Anything the model gets wrong gives exactly the rules result: the same array.
+test('the answer budget grows with the number of candidates, and 20 candidates go in one call', async () => {
+  const many = Array.from({ length: 20 }, (_, i) => decision(`m${i}`));
+  const rows = many.map((d) => [d.commentId, true, 0.5]);
+  const small = await run({ chat: async () => scored(['d1', true, 1], ['d2', true, 1], ['d3', true, 1]) });
+  const big = await run({ list: many, chat: async () => scored(...rows) });
+  assert.equal(big.calls.length, 1);
+  assert.ok(big.calls[0].max_completion_tokens > small.calls[0].max_completion_tokens);
+  assert.equal(big.ids.length, 20);
+});
+
+// D-49: anything the model gets wrong keeps the best three rule matches, not verified.
 const fallsBack = (name, chat, extra = {}) =>
-  test(`${name} gives the rules result`, async () => {
-    const { result } = await run({ chat, ...extra });
-    assert.equal(result, candidates);
+  test(`${name} keeps the rule matches, not verified`, async () => {
+    const { ids, verified } = await run({ chat, ...extra });
+    assert.deepEqual(ids, ['d1', 'd2', 'd3']);
+    assert.equal(verified, false);
   });
 
 fallsBack('an id the candidates do not have', async () => scored(['d1', true, 1], ['d2', true, 1], ['d3', true, 1], ['d9', true, 1]));
@@ -75,25 +90,43 @@ fallsBack('a repeated id', async () => scored(['d1', true, 1], ['d1', false, 1],
 fallsBack('JSON that does not parse', async () => ({ choices: [{ message: { tool_calls: [{ function: { arguments: '{"decisions": [' } }] } }] }));
 fallsBack('an answer with no tool call', async () => ({ choices: [{ message: { content: 'All conflict.' } }] }));
 fallsBack('a row of the wrong shape', async () => answer([{ id: 'd1', conflict: 'yes', score: 'high' }, { id: 'd2', conflict: true, score: 1 }, { id: 'd3', conflict: true, score: 1 }]));
-fallsBack('a call that throws', async () => {
-  throw new Error('402 payment required');
+fallsBack('a call that throws (a 429, a 402)', async () => {
+  throw new Error('429 FORGE_LLMS_USAGE_QUOTA_EXCEEDED');
 });
 fallsBack('a call that never answers', () => new Promise(() => {}), { timeoutMs: 20 });
-fallsBack('a switch that cannot be read', async () => assert.fail('called'), {
-  enabled: async () => {
-    throw new Error('storage down');
+fallsBack('a budget that cannot be read', async () => assert.fail('called'), {
+  budget: {
+    take: async () => {
+      throw new Error('storage down');
+    },
   },
 });
 
-test('a switch read slower than the timeout still gives the candidates and no unhandled rejection', async () => {
-  const { calls, result } = await run({
-    enabled: () => new Promise((resolve) => setTimeout(() => resolve(false), 40)),
-    timeoutMs: 5,
-    chat: async () => assert.fail('called'),
-  });
+test('at most three rule matches are kept when there are more candidates', async () => {
+  const many = Array.from({ length: 8 }, (_, i) => decision(`m${i}`));
+  const { ids, verified } = await run({ list: many, chat: async () => assert.fail('called'), budget: { take: async () => false } });
+  assert.deepEqual(ids, ['m0', 'm1', 'm2']);
+  assert.equal(verified, false);
+});
+
+test('a used up budget makes no call', async () => {
+  const { calls, ids, verified } = await run({ budget: { take: async () => false }, chat: async () => assert.fail('called') });
   assert.equal(calls.length, 0);
-  assert.equal(result, candidates);
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual(ids, ['d1', 'd2', 'd3']);
+  assert.equal(verified, false);
+});
+
+test('a slow visibility check past the timeout still gives the rule matches and no unhandled rejection', async () => {
+  const { calls, ids, verified } = await run({
+    visible: () => new Promise((resolve) => setTimeout(() => resolve(true), 40)),
+    timeoutMs: 5,
+    chat: async () => scored(['d1', true, 1], ['d2', true, 1], ['d3', true, 1]),
+  });
+  // The timer began before the visibility check: whatever the model said, the answer came too late.
+  assert.ok(calls.length <= 1);
+  assert.equal(verified, false);
+  assert.deepEqual(ids, ['d1', 'd2', 'd3']);
+  await new Promise((resolve) => setTimeout(resolve, 60));
 });
 
 // D-42: a decision whose comment or issue was restricted after capture never reaches the model.
@@ -120,17 +153,10 @@ test('a failed visibility check counts as not visible', async () => {
   assert.deepEqual(ids, ['d3', 'd2']);
 });
 
-test('nothing visible means no call and no candidates', async () => {
-  const { calls, result } = await run({ visible: async () => false, chat: async () => assert.fail('called') });
+test('nothing visible means no call, no budget spent and no candidates', async () => {
+  const budget = { take: async () => assert.fail('budget taken') };
+  const { calls, found, verified } = await run({ visible: async () => false, budget, chat: async () => assert.fail('called') });
   assert.equal(calls.length, 0);
-  assert.deepEqual(result, []);
-});
-
-test('switch off checks no visibility', async () => {
-  const { result } = await run({
-    enabled: async () => false,
-    visible: async () => assert.fail('visibility read with the switch off'),
-    chat: async () => assert.fail('called'),
-  });
-  assert.equal(result, candidates);
+  assert.deepEqual(found, []);
+  assert.equal(verified, true);
 });
