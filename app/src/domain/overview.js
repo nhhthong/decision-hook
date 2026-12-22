@@ -1,9 +1,11 @@
-import { collectProjectDecisions, formatDecisions } from './list.js';
+import { BATCH, collectProjectDecisions, formatDecisions } from './list.js';
 import { openDecision } from './panel.js';
 import { replacement, visiblePending } from './suggest.js';
 import { sourceVisible } from './visible.js';
 
-const MAX_CONFLICTS = 30;
+const MAX_CONFLICTS = 60;
+// D-66: the page shows up to this many decisions, reading at most MAX_READS sources.
+const PAGE = { limit: 60, maxReads: 120 };
 
 // The open conflicts of a project that this person may see: the issue and the decision both.
 const openConflicts = async (projectId, { decisions, conflicts, dismissals, jira }) => {
@@ -32,8 +34,11 @@ const openConflicts = async (projectId, { decisions, conflicts, dismissals, jira
       return null;
     }
   };
-  // shortcut: the newest thirty open conflicts, three Jira reads each; older ones wait until these are dismissed.
-  const found = (await Promise.all(open.slice(0, MAX_CONFLICTS).map(check))).filter(Boolean);
+  // shortcut: the newest sixty open conflicts, three Jira reads each, twenty conflicts at a time; older ones wait until these are dismissed.
+  const found = [];
+  for (let start = 0; start < Math.min(open.length, MAX_CONFLICTS); start += BATCH) {
+    found.push(...(await Promise.all(open.slice(start, Math.min(start + BATCH, MAX_CONFLICTS)).map(check))).filter(Boolean));
+  }
   return {
     items: found.map(({ row, decision }) => ({
       issue: row.issueKey,
@@ -49,11 +54,11 @@ const openConflicts = async (projectId, { decisions, conflicts, dismissals, jira
 // What the project page shows. jira reads as the person asking (D-20): a source they cannot see is left out (D-6).
 export const projectOverview = async ({ projectId }, stores) => {
   const [{ items, incomplete }, conflicts, waiting] = await Promise.all([
-    collectProjectDecisions(projectId, stores),
+    collectProjectDecisions(projectId, stores, PAGE),
     openConflicts(projectId, stores),
     stores.suggestions.listForProject(projectId),
   ]);
-  // shortcut: the newest thirty pending suggestions, two Jira reads each.
+  // shortcut: the newest sixty pending suggestions, two Jira reads each.
   const pending = waiting.filter((s) => s.status === 'pending').sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, MAX_CONFLICTS);
   // R1.3: `items` holds only decisions this person may see, so only those can be named.
   const active = items.filter((d) => d.status === 'active');

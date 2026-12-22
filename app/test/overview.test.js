@@ -141,12 +141,21 @@ test('a Jira read that fails hides that one item only and marks the answer incom
 
 test('dismissed conflicts do not use up the limit: an older open conflict is still shown', async () => {
   const rows = [decision('10')];
-  const conflictRows = Array.from({ length: 31 }, (_, i) => conflict(String(100 + i), '10', { createdAt: `2026-12-18T10:${String(i).padStart(2, '0')}:00.000Z` }));
+  const conflictRows = Array.from({ length: 61 }, (_, i) => conflict(String(100 + i), '10', { createdAt: new Date(Date.UTC(2026, 11, 18, 10, i)).toISOString() }));
   const dismissed = conflictRows.slice(1).map((c) => `${c.issueId}-${c.decisionId}`);
   const result = await overview({ rows, conflictRows, dismissed });
   assert.deepEqual(
     result.conflicts.map((c) => c.issue),
     ['D-100'],
   );
+  assert.equal(result.incomplete, false);
+});
+
+test('the page lists fifty decisions and fifty open conflicts without calling the list incomplete (D-66)', async () => {
+  const rows = Array.from({ length: 50 }, (_, i) => decision(String(200 + i), { createdAt: new Date(Date.UTC(2026, 11, 18, 10, i)).toISOString() }));
+  const conflictRows = Array.from({ length: 50 }, (_, i) => conflict(String(300 + i), '200'));
+  const result = await overview({ rows, conflictRows });
+  assert.equal(result.decisions.length, 50);
+  assert.equal(result.conflicts.length, 50);
   assert.equal(result.incomplete, false);
 });

@@ -171,6 +171,140 @@ export const ISSUES = [
     done: true,
     comments: [],
   },
+  // Second half of the demo (D-66): more areas, each with a decision and a ticket that goes against it, so a judge sees a project that has lived a while.
+  {
+    summary: 'Choose the authentication method for the partner portal',
+    description: 'Partners must sign in to read their orders and invoices.',
+    labels: ['auth'],
+    comments: [
+      { text: 'Use OAuth 2.0 with PKCE for partner portal sign-in', reason: 'Partners already run an identity provider.' },
+      { say: 'LGTM.' },
+      { say: 'We decided to keep refresh tokens for 30 days.' },
+    ],
+  },
+  {
+    summary: 'Add password login for partners',
+    description: 'Partners without an identity provider need a username and password.',
+    labels: ['auth'],
+    comments: [{ say: 'Is this a request from sales?' }],
+  },
+  {
+    summary: 'Set up error monitoring',
+    description: 'We find out about backend errors from customers, not from alerts.',
+    labels: ['observability'],
+    comments: [
+      { text: 'Send all backend errors to Sentry', reason: 'Alerts group errors by release.' },
+      { say: 'Thanks, I will create the project today.' },
+      { say: 'Can we also track front-end errors?' },
+    ],
+  },
+  {
+    summary: 'Add a self-hosted error tracker',
+    description: 'Install a GlitchTip server to collect backend errors on our own hardware.',
+    labels: ['observability'],
+    comments: [{ say: 'Who would patch the server?' }],
+  },
+  {
+    summary: 'Plan database migrations',
+    description: 'Schema changes are applied by hand and nobody can undo them.',
+    labels: ['database'],
+    comments: [
+      { text: 'Write every schema change as a reversible migration', reason: 'A bad deploy must be undone in minutes.' },
+      { say: 'Agreed, will do.' },
+      { say: 'We agreed to run migrations before the deploy, not after.' },
+    ],
+  },
+  {
+    summary: 'Drop a column directly in production',
+    description: 'Run ALTER TABLE by hand to drop the legacy phone column in production.',
+    labels: ['database'],
+    comments: [{ say: 'It is only one column.' }],
+  },
+  {
+    summary: 'Choose the email provider',
+    description: 'Order receipts and password resets need a sender with good deliverability.',
+    labels: ['email'],
+    comments: [
+      { text: 'Use Postmark for transactional email', reason: 'Deliverability reports are built in.' },
+      { say: "Let's go with plain text receipts first." },
+      { say: 'Does Postmark support EU data residency?' },
+    ],
+  },
+  {
+    summary: 'Send order receipts through SendGrid',
+    description: 'We already have a SendGrid account from the old shop.',
+    labels: ['email'],
+    comments: [{ say: 'The account is on the free plan.' }],
+  },
+  {
+    summary: 'Search for orders',
+    description: 'Support needs to find an order by customer name or product.',
+    labels: ['search'],
+    comments: [
+      { text: 'Use PostgreSQL full-text search, not Elasticsearch', reason: 'One less service to run.' },
+      { say: 'Thanks for the quick decision.' },
+    ],
+  },
+  {
+    summary: 'Add an Elasticsearch cluster for order search',
+    description: 'Run Elasticsearch to speed up order search.',
+    labels: ['search'],
+    comments: [{ say: 'How many nodes would we need?' }],
+  },
+  {
+    summary: 'Mobile app launch',
+    description: 'Epic for the first release of the mobile apps.',
+    labels: ['mobile'],
+    epic: true,
+    comments: [{ text: 'Ship the iOS app first, Android after launch', reason: 'Most partners use iPhones.' }],
+  },
+  {
+    summary: 'Build the Android app',
+    description: 'Start the Android app with the same screens as the iOS app.',
+    labels: [],
+    parent: 'Mobile app launch',
+    comments: [{ say: 'The design files are ready for both.' }],
+  },
+  {
+    summary: 'Cache product images',
+    description: 'Product pages load slowly because every image is fetched again.',
+    labels: ['performance'],
+    comments: [
+      { text: 'Serve images from the CDN with a 1 hour cache', reason: 'We were not sure how often images change.' },
+      {
+        text: 'Serve images from the CDN with a 7 day cache',
+        reason: 'Images rarely change and every cache miss costs money.',
+        replacesPrevious: true,
+      },
+      { say: 'Thanks, that should save money.' },
+    ],
+  },
+  {
+    summary: 'Write the launch announcement',
+    description: 'A short post for the partner newsletter.',
+    labels: ['docs'],
+    comments: [
+      { say: 'We agreed to publish on Tuesday at 9:00.' },
+      { say: 'Can you review the draft?' },
+      { say: 'Thanks!' },
+    ],
+  },
+  {
+    summary: 'Move release notes to the wiki',
+    description: 'Release notes live in the repository and nobody reads them there.',
+    labels: ['docs'],
+    done: true,
+    comments: [{ text: 'Publish release notes on the wiki, not in the repository' }],
+  },
+  {
+    summary: 'Add a feature flag service',
+    description: 'We need to turn new features on for one partner at a time.',
+    labels: ['release'],
+    comments: [
+      { text: 'Use environment variables for feature flags, no flag service', reason: 'We have four flags and one environment per team.' },
+      { say: 'We could revisit this once there are more than ten flags.' },
+    ],
+  },
 ];
 
 // The first line a comment shows, and its body.

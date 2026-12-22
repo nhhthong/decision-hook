@@ -316,6 +316,247 @@
       ],
       "conflictsWith": [],
       "comments": []
+    },
+    {
+      "summary": "Choose the authentication method for the partner portal",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Decision: Use OAuth 2.0 with PKCE for partner portal sign-in",
+          "label": "decision",
+          "decision": "Use OAuth 2.0 with PKCE for partner portal sign-in"
+        },
+        {
+          "text": "LGTM.",
+          "label": "chat"
+        },
+        {
+          "text": "We decided to keep refresh tokens for 30 days.",
+          "label": "decision",
+          "decision": "Keep refresh tokens for 30 days"
+        }
+      ]
+    },
+    {
+      "summary": "Add password login for partners",
+      "conflictsWith": [
+        "Use OAuth 2.0 with PKCE for partner portal sign-in"
+      ],
+      "comments": [
+        {
+          "text": "Is this a request from sales?",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Set up error monitoring",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Decision: Send all backend errors to Sentry",
+          "label": "decision",
+          "decision": "Send all backend errors to Sentry"
+        },
+        {
+          "text": "Thanks, I will create the project today.",
+          "label": "chat"
+        },
+        {
+          "text": "Can we also track front-end errors?",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Add a self-hosted error tracker",
+      "conflictsWith": [
+        "Send all backend errors to Sentry"
+      ],
+      "comments": [
+        {
+          "text": "Who would patch the server?",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Plan database migrations",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Decision: Write every schema change as a reversible migration",
+          "label": "decision",
+          "decision": "Write every schema change as a reversible migration"
+        },
+        {
+          "text": "Agreed, will do.",
+          "label": "chat"
+        },
+        {
+          "text": "We agreed to run migrations before the deploy, not after.",
+          "label": "decision",
+          "decision": "Run migrations before the deploy, not after"
+        }
+      ]
+    },
+    {
+      "summary": "Drop a column directly in production",
+      "conflictsWith": [
+        "Write every schema change as a reversible migration"
+      ],
+      "comments": [
+        {
+          "text": "It is only one column.",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Choose the email provider",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Decision: Use Postmark for transactional email",
+          "label": "decision",
+          "decision": "Use Postmark for transactional email"
+        },
+        {
+          "text": "Let's go with plain text receipts first.",
+          "label": "decision",
+          "decision": "Use plain text receipts first"
+        },
+        {
+          "text": "Does Postmark support EU data residency?",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Send order receipts through SendGrid",
+      "conflictsWith": [
+        "Use Postmark for transactional email"
+      ],
+      "comments": [
+        {
+          "text": "The account is on the free plan.",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Search for orders",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Decision: Use PostgreSQL full-text search, not Elasticsearch",
+          "label": "decision",
+          "decision": "Use PostgreSQL full-text search, not Elasticsearch"
+        },
+        {
+          "text": "Thanks for the quick decision.",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Add an Elasticsearch cluster for order search",
+      "conflictsWith": [
+        "Use PostgreSQL full-text search, not Elasticsearch"
+      ],
+      "comments": [
+        {
+          "text": "How many nodes would we need?",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Mobile app launch",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Decision: Ship the iOS app first, Android after launch",
+          "label": "decision",
+          "decision": "Ship the iOS app first, Android after launch"
+        }
+      ]
+    },
+    {
+      "summary": "Build the Android app",
+      "conflictsWith": [
+        "Ship the iOS app first, Android after launch"
+      ],
+      "comments": [
+        {
+          "text": "The design files are ready for both.",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Cache product images",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Decision: Serve images from the CDN with a 1 hour cache",
+          "label": "decision",
+          "decision": "Serve images from the CDN with a 1 hour cache"
+        },
+        {
+          "text": "Decision: Serve images from the CDN with a 7 day cache",
+          "label": "decision",
+          "decision": "Serve images from the CDN with a 7 day cache"
+        },
+        {
+          "text": "Thanks, that should save money.",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Write the launch announcement",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "We agreed to publish on Tuesday at 9:00.",
+          "label": "not-decision"
+        },
+        {
+          "text": "Can you review the draft?",
+          "label": "chat"
+        },
+        {
+          "text": "Thanks!",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Move release notes to the wiki",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Decision: Publish release notes on the wiki, not in the repository",
+          "label": "decision",
+          "decision": "Publish release notes on the wiki, not in the repository"
+        }
+      ]
+    },
+    {
+      "summary": "Add a feature flag service",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Decision: Use environment variables for feature flags, no flag service",
+          "label": "decision",
+          "decision": "Use environment variables for feature flags, no flag service"
+        },
+        {
+          "text": "We could revisit this once there are more than ten flags.",
+          "label": "chat"
+        }
+      ]
     }
   ]
 }

@@ -30,7 +30,7 @@ The app always uses a Claude model hosted by Atlassian through the Forge LLM mod
 - **Decisions of other tickets:** when a decision is saved, the app searches open tickets of the same project that share its labels, components or keywords. It sends the decision and up to 10 tickets per call (summary, description, labels) to the model to see which ticket goes against it. Tickets with a security level are left out before anything is sent.
 - **Decisions:** the decision text and reason travel with every call above.
 
-Only decisions that the person viewing can see are sent: a decision is left out when its source comment is restricted, or when its issue is secured or moved. The site may make 100 model calls per hour; the app counts them. When a call fails, times out, gets a 429 or the hour's budget is used up, the app keeps the rule-based result (at most 3 candidates, marked "Not checked by the AI"), and a bulk check of open tickets stores nothing for that batch. A site admin can disable access to Atlassian-hosted AI models for the app in Atlassian Administration.
+Only decisions that the person viewing can see are sent: a decision is left out when its source comment is restricted, or when its issue is secured or moved. The site may make 300 model calls per hour; the app counts them. When a call fails, times out, gets a 429 or the hour's budget is used up, the app keeps the rule-based result (at most 3 candidates, marked "Not checked by the AI"), and a bulk check of open tickets stores nothing for that batch. A site admin can disable access to Atlassian-hosted AI models for the app in Atlassian Administration.
 
 ## Who can see decisions
 

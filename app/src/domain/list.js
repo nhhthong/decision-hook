@@ -3,8 +3,11 @@ import { sourceVisible } from './visible.js';
 export const PROJECT_KEY = /^\w{1,100}$/;
 const LIMIT = 20;
 const MAX_READS = 60;
+// Jira reads that run together.
+export const BATCH = 20;
 
-export const collectProjectDecisions = async (projectId, { decisions, jira }) => {
+// `limit` and `maxReads` are for the project page, which can show more than an MCP client or Rovo gets back (D-66).
+export const collectProjectDecisions = async (projectId, { decisions, jira }, { limit = LIMIT, maxReads = MAX_READS } = {}) => {
   const newest = (await decisions.listForProject(projectId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const found = [];
   let failed = false;
@@ -16,15 +19,15 @@ export const collectProjectDecisions = async (projectId, { decisions, jira }) =>
       return false;
     });
   // shortcut: one Jira read per decision, newest first, at most sixty; search by topic when a project has more.
-  for (let start = 0; start < Math.min(newest.length, MAX_READS) && found.length <= LIMIT; start += LIMIT) {
-    const batch = newest.slice(start, start + LIMIT);
+  for (let start = 0; start < Math.min(newest.length, maxReads) && found.length <= limit; start += BATCH) {
+    const batch = newest.slice(start, start + BATCH);
     const visible = await Promise.all(batch.map(check));
     found.push(...batch.filter((_, i) => visible[i]));
   }
   return {
-    items: found.slice(0, LIMIT),
+    items: found.slice(0, limit),
     // A flag, not a count: a count would tell how many decisions are hidden from this person.
-    incomplete: failed || found.length > LIMIT || newest.length > MAX_READS,
+    incomplete: failed || found.length > limit || newest.length > maxReads,
   };
 };
 

@@ -1,7 +1,7 @@
 import { kvs } from '@forge/kvs';
 
 // D-49: the app pays for every model call, so a site may make this many in one hour (UTC). App storage belongs to one installation.
-export const LLM_CALLS_PER_HOUR = 100;
+export const LLM_CALLS_PER_HOUR = 300;
 
 const key = (now) => `llm:calls:${now.toISOString().slice(0, 13)}`;
 
