@@ -1,5 +1,6 @@
 import { parseDecision } from './decision.js';
 import { commentVisible } from './visible.js';
+import { saveDecision } from './save.js';
 
 // Stores the decision a Jira comment states. `jira` returns null for what the app cannot read.
 export const captureComment = async ({ selfGenerated, issue: { id: issueId }, comment: { id: commentId } }, { jira, store }) => {
@@ -13,12 +14,9 @@ export const captureComment = async ({ selfGenerated, issue: { id: issueId }, co
   if (!issue || issue.fields.security) return;
 
   const existing = await store.get(commentId);
-  // Create and edit run separately, so a slower run may hold an older copy of the comment.
-  // shortcut: get and set are not atomic; use a conditional transaction if overlaps still show up.
-  if (Date.parse(existing?.updatedAt) > Date.parse(comment.updated)) return;
-
   const { text, reason } = decision;
-  await store.set(commentId, {
+  // Create and edit run separately, so saveDecision drops the older copy of the comment.
+  await saveDecision(store, {
     commentId,
     issueId: issue.id,
     issueKey: issue.key,

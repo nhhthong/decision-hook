@@ -83,6 +83,13 @@ test('an open conflict shows the issue and the decision; a dismissed one is not 
   ]);
 });
 
+test('a retired decision leaves the decisions and is listed in the history as retired', async () => {
+  const rows = [decision('10', { status: 'retired' }), decision('11')];
+  const result = await overview({ rows });
+  assert.deepEqual(result.decisions.map((d) => d.issue), ['D-11']);
+  assert.deepEqual(result.history.map((d) => [d.issue, d.status]), [['D-10', 'retired']]);
+});
+
 test('a conflict whose decision is no longer active or is gone is not shown', async () => {
   const rows = [decision('10', { status: 'superseded', supersededBy: '11' }), decision('11')];
   const result = await overview({ rows, conflictRows: [conflict('20', '10'), conflict('21', 'gone')] });

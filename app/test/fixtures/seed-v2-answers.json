@@ -1,0 +1,325 @@
+{
+  "issues": [
+    {
+      "summary": "Choose the API style for partner integrations",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Decision: Use REST, not GraphQL, for the public partner API",
+          "label": "decision",
+          "decision": "Use REST, not GraphQL, for the public partner API"
+        },
+        {
+          "text": "LGTM, thanks for writing this up.",
+          "label": "chat"
+        },
+        {
+          "text": "Can you share the list of partners who call the order endpoint?",
+          "label": "chat"
+        },
+        {
+          "text": "We agreed to use URL versioning (/v1/) for the REST API.",
+          "label": "decision",
+          "decision": "Use URL versioning (/v1/) for the REST API"
+        }
+      ]
+    },
+    {
+      "summary": "Retry failed payment webhooks",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Decision: Retry failed webhooks every minute for one hour",
+          "label": "decision",
+          "decision": "Retry failed webhooks every minute for one hour"
+        },
+        {
+          "text": "Decision: Retry failed webhooks with exponential backoff for 24 hours",
+          "label": "decision",
+          "decision": "Retry failed webhooks with exponential backoff for 24 hours"
+        },
+        {
+          "text": "Thanks, this should stop the partner complaints.",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Add a GraphQL endpoint for partner integrations",
+      "conflictsWith": [
+        "Use REST, not GraphQL, for the public partner API"
+      ],
+      "comments": [
+        {
+          "text": "Two partners asked for this in the last sync.",
+          "label": "chat"
+        },
+        {
+          "text": "Agreed, but only if it does not delay the REST rollout.",
+          "label": "not-decision"
+        }
+      ]
+    },
+    {
+      "summary": "Pick the CI provider",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "We decided to use GitHub Actions for CI, since the code already lives on GitHub.",
+          "label": "decision",
+          "decision": "Use GitHub Actions for CI"
+        },
+        {
+          "text": "We agreed to meet on Friday to review the pipeline.",
+          "label": "not-decision"
+        },
+        {
+          "text": "Decision: Run end-to-end tests only on the main branch",
+          "label": "decision",
+          "decision": "Run end-to-end tests only on the main branch"
+        },
+        {
+          "text": "LGTM",
+          "label": "chat"
+        },
+        {
+          "text": "Let's go with Node 24 on all CI runners.",
+          "label": "decision",
+          "decision": "Use Node 24 on all CI runners"
+        }
+      ]
+    },
+    {
+      "summary": "Add a Jenkins job for nightly builds",
+      "conflictsWith": [
+        "Use GitHub Actions for CI"
+      ],
+      "comments": [
+        {
+          "text": "Is the Jenkins license still active?",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Design the login page",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Can you check the font size on small phones?",
+          "label": "chat"
+        },
+        {
+          "text": "Agreed, thanks",
+          "label": "not-decision"
+        },
+        {
+          "text": "Decision: Use the design system color tokens, no custom hex values",
+          "label": "decision",
+          "decision": "Use the design system color tokens, no custom hex values"
+        },
+        {
+          "text": "Let's go with a single sign-in button and no social logins for now.",
+          "label": "decision",
+          "decision": "Use a single sign-in button and no social logins for now"
+        },
+        {
+          "text": "Does the button need an icon?",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Use custom hex colors for the campaign banner",
+      "conflictsWith": [
+        "Use the design system color tokens, no custom hex values"
+      ],
+      "comments": [
+        {
+          "text": "I will ask marketing which shade they need.",
+          "label": "chat"
+        },
+        {
+          "text": "Agreed, thanks for the heads up.",
+          "label": "not-decision"
+        }
+      ]
+    },
+    {
+      "summary": "Throttle API keys during traffic bursts",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Decision: Limit each API key to 100 requests per minute",
+          "label": "decision",
+          "decision": "Limit each API key to 100 requests per minute"
+        },
+        {
+          "text": "We could use OAuth later, but nobody has decided anything yet.",
+          "label": "not-decision"
+        },
+        {
+          "text": "Maybe we should switch to GraphQL someday.",
+          "label": "not-decision"
+        },
+        {
+          "text": "Thanks for the quick review!",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Store uploaded invoices",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "We decided to store invoices in S3, not on local disk.",
+          "label": "decision",
+          "decision": "Store invoices in S3, not on local disk"
+        },
+        {
+          "text": "Agreed to use server-side encryption for all invoice files.",
+          "label": "decision",
+          "decision": "Use server-side encryption for all invoice files"
+        },
+        {
+          "text": "Agreed, will do.",
+          "label": "not-decision"
+        },
+        {
+          "text": "Decision: Keep invoice files for 7 years",
+          "label": "decision",
+          "decision": "Keep invoice files for 7 years"
+        },
+        {
+          "text": "Please add a test for files above 10 MB.",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Cache uploaded invoices on the local disk",
+      "conflictsWith": [
+        "Store invoices in S3, not on local disk"
+      ],
+      "comments": [
+        {
+          "text": "How big are the files on average?",
+          "label": "chat"
+        },
+        {
+          "text": "We agreed to review the cache idea again after the load test.",
+          "label": "not-decision"
+        }
+      ]
+    },
+    {
+      "summary": "Evaluate a message queue for notifications",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Decision: Defer the message queue until after the Q1 launch",
+          "label": "decision",
+          "decision": "Defer the message queue until after the Q1 launch"
+        },
+        {
+          "text": "Moving this to the backlog for now.",
+          "label": "chat"
+        },
+        {
+          "text": "Let's go with email only for the first release.",
+          "label": "decision",
+          "decision": "Send notifications by email only in the first release"
+        },
+        {
+          "text": "Not sure yet, let's discuss on Monday.",
+          "label": "not-decision"
+        }
+      ]
+    },
+    {
+      "summary": "Plan the sprint review meeting",
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "We agreed to meet on Friday at 10:00 for the sprint review.",
+          "label": "not-decision"
+        },
+        {
+          "text": "Can you book the big room?",
+          "label": "chat"
+        },
+        {
+          "text": "Thanks all, see you there.",
+          "label": "chat"
+        },
+        {
+          "text": "Agreed. Friday works for me.",
+          "label": "not-decision"
+        }
+      ]
+    },
+    {
+      "summary": "Platform data storage",
+      "needs": "an Epic issue type: createIssue sends the first non-subtask type, so the issue would be a plain task",
+      "description": "Epic for every storage choice of the platform.",
+      "labels": [
+        "database"
+      ],
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Decision: Store everything in PostgreSQL, not MongoDB",
+          "label": "decision",
+          "decision": "Store everything in PostgreSQL, not MongoDB"
+        }
+      ]
+    },
+    {
+      "summary": "Add Mongo cache layer",
+      "needs": "a parent link to the epic \"Platform data storage\": createIssue sends no parent field",
+      "description": "Cache hot order data in MongoDB to speed up the order list.",
+      "labels": [],
+      "conflictsWith": [
+        "Store everything in PostgreSQL, not MongoDB"
+      ],
+      "comments": [
+        {
+          "text": "Can we reuse the existing Redis instead?",
+          "label": "chat"
+        }
+      ]
+    },
+    {
+      "summary": "Move logging to structured JSON",
+      "needs": "a Done status: createIssue cannot transition an issue",
+      "description": "Every service logs in one format that the search tool can read.",
+      "labels": [
+        "logging"
+      ],
+      "conflictsWith": [],
+      "comments": [
+        {
+          "text": "Decision: Log every line as JSON with a correlation id",
+          "label": "decision",
+          "decision": "Log every line as JSON with a correlation id"
+        },
+        {
+          "text": "We decided to drop the plain text log files.",
+          "label": "decision",
+          "decision": "Drop the plain text log files"
+        }
+      ]
+    },
+    {
+      "summary": "Prototype a GraphQL gateway",
+      "needs": "a Done status: createIssue cannot transition an issue. Expected: no warning, a Done ticket is not checked even though it goes against the REST decision",
+      "description": "Spike done last quarter.",
+      "labels": [
+        "api"
+      ],
+      "conflictsWith": [],
+      "comments": []
+    }
+  ]
+}

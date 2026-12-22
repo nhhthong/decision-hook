@@ -144,7 +144,7 @@ const App = () => {
           </Stack>
         ))}
       </Section>
-      <Section title="Supersede history" empty="No decision has been superseded.">
+      <Section title="Supersede history" empty="No decision has been superseded or retired.">
         {history.map((d, i) => (
           <Decision key={`${i}-${d.issue}`} decision={d} />
         ))}

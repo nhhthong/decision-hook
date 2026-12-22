@@ -53,8 +53,8 @@ export const projectOverview = async ({ projectId }, stores) => {
   ]);
   const all = formatDecisions(items);
   return {
-    decisions: all.filter((d) => d.status !== 'superseded'),
-    history: all.filter((d) => d.status === 'superseded'),
+    decisions: all.filter((d) => d.status === 'active'),
+    history: all.filter((d) => d.status !== 'active'),
     conflicts: conflicts.items,
     incomplete: incomplete || conflicts.incomplete,
   };

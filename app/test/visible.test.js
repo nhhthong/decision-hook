@@ -84,7 +84,7 @@ test('panelData isolates getComment errors and sourceVisible handles non-string 
     {
       decisions: { listForIssue: async () => [d1, d2], get: async () => d1 },
       conflicts: { listForIssue: async () => [{ issueId: 'i2', decisionId: 'c1' }] },
-      dismissals: { get: async () => null },
+      dismissals: { get: async () => null, count: async () => 0 },
       jira,
     },
   );

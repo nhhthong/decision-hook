@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { decisionSummary } from './list.js';
+import { saveDecision } from './save.js';
 
 export const MAX_TEXT = 500;
 export const MAX_REASON = 2000;
@@ -34,7 +35,7 @@ export const prepareDecision = async (
   if (!issue || issue.fields.security) return null;
   const baseId = keyFor(issueId, keySeed ?? trimmed, keyPrefix);
   const existing = await store.get(baseId);
-  const superseded = existing?.status === 'superseded';
+  const superseded = existing?.status === 'superseded' || existing?.status === 'retired';
   const commentId = superseded ? keyFor(issueId, randomUUID(), keyPrefix) : baseId;
   const prev = superseded ? null : existing;
   const now = new Date().toISOString();
@@ -58,7 +59,7 @@ export const prepareDecision = async (
 export const recordDecision = async (input, deps) => {
   const decision = await prepareDecision(input, deps);
   if (!decision) return null;
-  await deps.store.set(decision.commentId, decision);
+  await saveDecision(deps.store, decision);
   return decision;
 };
 

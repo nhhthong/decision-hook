@@ -11,7 +11,10 @@ const fakes = () => {
     added,
     decisions: { get: async (id) => stored[id] },
     conflicts: { remove: async (issueId, decisionId) => void rows.delete(decisionId) },
-    dismissals: { add: async (record) => void added.push(record) },
+    // As the real store: a second click on the same ticket and decision makes no new row.
+    dismissals: {
+      add: async (record) => void (!added.some((r) => r.issueId === record.issueId && r.decisionId === record.decisionId) && added.push(record)),
+    },
   };
 };
 const click = (over = {}) => ({ issueId: '2', projectId: 'p1', decisionId: 'd1', accountId: 'person', ...over });

@@ -1,4 +1,5 @@
 import { prepareDecision } from './record.js';
+import { saveDecision } from './save.js';
 
 // D-9: only a person in the UI replaces an active decision with a newer one; the old one stays in history.
 export const supersedeDecision = async (
@@ -22,9 +23,10 @@ export const supersedeDecision = async (
     supersededBy: created.commentId,
     updatedAt: created.updatedAt,
   };
-  await decisions.set(old.commentId, replaced);
+  // A newer stored copy drops this write: nothing was superseded, so the new decision must not be created.
+  if (!(await saveDecision(decisions, replaced))) return null;
   try {
-    await decisions.set(created.commentId, created);
+    await saveDecision(decisions, created);
   } catch (error) {
     await decisions.set(old.commentId, old);
     throw error;
