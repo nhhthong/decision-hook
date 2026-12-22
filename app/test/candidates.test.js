@@ -82,3 +82,8 @@ test('related decisions still count against the cap of 20, and a superseded or o
   assert.equal(found.length, 20);
   assert.ok(!ids(found).includes('old') && !ids(found).includes('mine'));
 });
+
+test('the demo label alone makes no candidate', () => {
+  assert.deepEqual(ids(findCandidates(issue({ labels: ['dh-demo'] }), [decision({ labels: ['dh-demo'] })])), []);
+  assert.deepEqual(ids(findCandidates(issue({ labels: ['dh-demo', 'api'] }), [decision({ labels: ['dh-demo', 'api'] })])), ['d1']);
+});

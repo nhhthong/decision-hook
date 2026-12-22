@@ -1,8 +1,7 @@
 import { captureComment } from './capture.js';
+import { DEMO_LABEL } from './candidates.js';
 import { checkIssue } from './check.js';
 import { saveDecision } from './save.js';
-
-export const DEMO_LABEL = 'dh-demo';
 
 // The list of demo ids is one stored value, read then written: runs one after the other, the rest of Seed and Delete overlap.
 const inTurn = () => {

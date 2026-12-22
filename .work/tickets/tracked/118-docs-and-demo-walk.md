@@ -27,4 +27,4 @@ Tier light. Read the documents against the code; `cd app && npm test` for the se
 
 Goal: honest documents and a demo that works on any project.
 Changed: PRIVACY.md (suggestion, LLM counter and check marker records; four kinds of text sent; cap and fallback), README.md (new flow, queue consumer, Rovo versus MCP), skill.md already described pending (checked, no change). Seed: a project without an Epic type now gets a "Relates" link from the child to the epic (`linkIssues`), found while walking the demo.
-Proof: see N-70 for the run log. `cd app && npm test` 225 pass. VERIFIED, with the gaps listed in N-70.
+Proof: see N-70 for the run log. `cd app && npm test` 225 pass. VERIFIED; the gaps of N-70 were closed in N-71.
