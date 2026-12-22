@@ -33,11 +33,11 @@ Built as a short Material-style motion piece on a white canvas, five beats:
 
 | Step | Action |
 |---|---|
-| 1 | Open the project (Employee Onboarding). The cursor moves to the **Decision Hook** tab and clicks. |
-| 2 | The page opens. The cursor moves over **Seed demo data** and rests, without clicking (data is already seeded). |
-| 3 | Slow scroll: Decisions (active and superseded), Open conflicts, Suggested decisions. |
+| 1 | Open the project (`SCRUM` on `vnj-ss.atlassian.net`, production `2.5.0`). The cursor moves to the **Decision Hook** tab and clicks. |
+| 2 | The page opens with the **Decisions**, **Suggested decisions**, **Open conflicts**, and **Supersede history** tabs (each with a live count badge) and the instant filter bar. The cursor rests over **Seed demo data** without clicking (32 demo tickets are already seeded). |
+| 3 | Click through **Suggested decisions** and **Open conflicts** tabs briefly, showing clickable issue links (`SCRUM-...`) and clean Jira cards. |
 
-**N1.** "Here is a Jira project with Decision Hook installed. The project page lists every active decision, what replaced what, the open conflicts, and the decisions the app suggests from comments. One click on Seed demo data fills a clean project with thirty-two realistic tickets, so you can try everything in seconds."
+**N1.** "Here is a Jira project with Decision Hook installed. The project page organizes active decisions, pending suggestions from comments, open conflicts, and supersede history into clean tabs with instant search and direct issue links. One click on Seed demo data fills a clean project with thirty-two realistic tickets, so you can try everything in seconds."
 
 ### S2. A new ticket meets an old decision (0:55 to 1:35)
 
@@ -67,9 +67,9 @@ Built as a short Material-style motion piece on a white canvas, five beats:
 
 | Step | Action |
 |---|---|
-| 1 | Click **Ask Rovo**, pick the **Decision Hook** agent. |
-| 2 | Type `What has this project decided about search?` and send. |
-| 3 | The answer lists the PostgreSQL decision with its reason and source ticket. |
+| 1 | Click **Ask Rovo**, type `@Decision Hook` (or click **Decision Hook** in the mention popover so it does not pick Atlassian's built-in Decision director). |
+| 2 | Type `What has project SCRUM decided about search?` and send. |
+| 3 | The answer lists the PostgreSQL full-text search decision with its reason and source ticket. |
 
 **N4.** "Teammates can ask the Decision Hook agent in Rovo chat. What has this project decided about search? It answers from the project's own decisions, with the reason and the ticket where it was made."
 
@@ -77,18 +77,18 @@ Built as a short Material-style motion piece on a white canvas, five beats:
 
 | Step | Action |
 |---|---|
-| 1 | Terminal with Claude Code connected to the Forge MCP server. |
-| 2 | Type `Before coding, check this plan against our decisions in project EO: add an Elasticsearch index for order search.` |
-| 3 | Claude Code calls `check-against-decisions`. The result shows the PostgreSQL decision with reason and date. |
+| 1 | Light Material Design 3 / Atlassian-styled MCP client view connected to the production Forge MCP server (`vnj-ss`). |
+| 2 | Call `check-against-decisions` for project `SCRUM` with summary `Add an Elasticsearch index for order search`. |
+| 3 | The live production JSON returns the PostgreSQL full-text search decision with reason and date. |
 
-**N5.** "Coding agents are covered too. In Claude Code, connected to the Forge MCP server, I ask it to check a plan before writing code: add an Elasticsearch index for order search. It calls check-against-decisions and gets back the PostgreSQL decision, so the agent changes course before it writes a line. The agent can read and record decisions, but it cannot supersede one."
+**N5.** "Coding agents are covered too. Any MCP-compatible coding agent, like Claude Code, Cursor, or Antigravity, connects to the Forge MCP server and checks a plan before writing code. Calling check-against-decisions for an Elasticsearch order search returns the PostgreSQL decision, so the agent changes course before writing a line. Agents can also propose new decisions as pending suggestions, while only a human can approve or supersede them."
 
 ### S6. Forge LLM at work and close (3:25 to 3:45)
 
 | Step | Action |
 |---|---|
-| 1 | Terminal: `forge logs -e development --since 10m` (see the last section for which environment the final take uses). Show a line `LLM re-score kept 1 of 3 candidates`. |
-| 2 | Cut to the end card: icon, "Decision Hook", "Decisions stay next to the work", "Runs on Atlassian Forge". |
+| 1 | Light terminal output from `forge logs -e production --since 10m` showing `LLM re-score kept 1 of 1 candidates` and `LLM extract: decision`. |
+| 2 | Cut to the light end card: icon, "Decision Hook", "Decisions stay next to the work", "Runs on Atlassian Forge". |
 
 **N6.** "Under the hood this is a Forge app that runs on Atlassian, with no external network access. Forge logs show the model calls, capped at three hundred per site per hour, and the app falls back to rules when the budget runs out. Decisions from restricted comments are never captured. Decision Hook: decisions that stay next to the work."
 
@@ -110,7 +110,6 @@ Run in Chrome against the real app, with real model calls.
 
 ## Not done yet
 
-- S0 is a storyboard only. The animation is not built.
-- S4 (Rovo) and S6 (forge logs) were not run for this rehearsal. Rovo was checked earlier in the session; run both once more before the take.
-- No audio is generated. Voice id `cBTYF7NiJbR8Bvmdeuse` has not been checked against the ElevenLabs account; generating audio spends credits.
-- The real take should be recorded on the production site. Production is frozen at 2.3.0 and lacks the new flow (suggestions, re-check), so S3 only works on the development app until the freeze is lifted. Decide which environment the video shows before recording.
+- S0 animation and S5/S6 light Material Design 3 / Atlassian views to be assembled in Playwright for the final v2 take.
+- New ElevenLabs audio (`N0` to `N6`, voice `cBTYF7NiJbR8Bvmdeuse`) to be synthesized once the production `2.5.0` rehearsal on `vnj-ss` passes.
+- Production is now at `2.5.0` (includes `decision-flow-v2` + the tabbed UI with clickable issue links), so the real take records directly on `vnj-ss.atlassian.net` (`SCRUM`).
