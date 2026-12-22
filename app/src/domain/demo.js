@@ -11,14 +11,19 @@ const doc = (...lines) => ({
 });
 
 // Spec 2.4 demo script, in English (D-10). The third issue goes against the REST decision of the first (shared label
-// `api`). The second issue holds a supersede pair: the second comment replaces the first.
-const ISSUES = [
+// `api`). The second issue holds a supersede pair: the second comment replaces the first. A comment with `text` is posted as
+// `Decision: <text>` (the optional `reason` follows on the next line); a comment with `say` is posted as it stands. The expected
+// answer for each issue and comment is in test/fixtures/seed-v2-answers.json.
+export const ISSUES = [
   {
     summary: 'Choose the API style for partner integrations',
     description: 'Partners ask how they should read our order data.',
     labels: ['api'],
     comments: [
       { text: 'Use REST, not GraphQL, for the public partner API', reason: 'Partners already cache REST responses and need stable URLs.' },
+      { say: 'LGTM, thanks for writing this up.' },
+      { say: 'Can you share the list of partners who call the order endpoint?' },
+      { say: 'We agreed to use URL versioning (/v1/) for the REST API.' },
     ],
   },
   {
@@ -32,15 +37,110 @@ const ISSUES = [
         reason: 'A flat one-minute retry overloaded partner servers during outages.',
         replacesPrevious: true,
       },
+      { say: 'Thanks, this should stop the partner complaints.' },
     ],
   },
   {
     summary: 'Add a GraphQL endpoint for partner integrations',
     description: 'Build a GraphQL schema so partners can query orders and payments in a single request.',
     labels: ['api'],
-    comments: [],
+    comments: [
+      { say: 'Two partners asked for this in the last sync.' },
+      { say: 'Agreed, but only if it does not delay the REST rollout.' },
+    ],
+  },
+  {
+    summary: 'Pick the CI provider',
+    description: 'We need one place to run tests and builds for every pull request.',
+    labels: ['ci'],
+    comments: [
+      { say: 'We decided to use GitHub Actions for CI, since the code already lives on GitHub.' },
+      { say: 'We agreed to meet on Friday to review the pipeline.' },
+      { text: 'Run end-to-end tests only on the main branch', reason: 'Full runs on every pull request take 40 minutes.' },
+      { say: 'LGTM' },
+      { say: "Let's go with Node 24 on all CI runners." },
+    ],
+  },
+  {
+    summary: 'Add a Jenkins job for nightly builds',
+    description: 'Set up Jenkins so nightly builds run on the old build server.',
+    labels: ['ci'],
+    comments: [{ say: 'Is the Jenkins license still active?' }],
+  },
+  {
+    summary: 'Design the login page',
+    description: 'Design the login page for the partner portal.',
+    labels: ['ui'],
+    comments: [
+      { say: 'Can you check the font size on small phones?' },
+      { say: 'Agreed, thanks' },
+      { text: 'Use the design system color tokens, no custom hex values', reason: 'Tokens keep dark mode and contrast fixes in one place.' },
+      { say: "Let's go with a single sign-in button and no social logins for now." },
+      { say: 'Does the button need an icon?' },
+    ],
+  },
+  {
+    summary: 'Use custom hex colors for the campaign banner',
+    description: 'Marketing wants an exact brand orange (#FF6A00) on the banner.',
+    labels: ['ui'],
+    comments: [{ say: 'I will ask marketing which shade they need.' }, { say: 'Agreed, thanks for the heads up.' }],
+  },
+  {
+    summary: 'Throttle API keys during traffic bursts',
+    description: 'Protect the servers when one key sends too many requests.',
+    labels: ['security'],
+    comments: [
+      { text: 'Limit each API key to 100 requests per minute', reason: 'Our largest partner peaks at 60 requests per minute.' },
+      { say: 'We could use OAuth later, but nobody has decided anything yet.' },
+      { say: 'Maybe we should switch to GraphQL someday.' },
+      { say: 'Thanks for the quick review!' },
+    ],
+  },
+  {
+    summary: 'Store uploaded invoices',
+    description: 'Customers upload PDF invoices that we must keep.',
+    labels: ['storage'],
+    comments: [
+      { say: 'We decided to store invoices in S3, not on local disk.' },
+      { say: 'Agreed to use server-side encryption for all invoice files.' },
+      { say: 'Agreed, will do.' },
+      { text: 'Keep invoice files for 7 years' },
+      { say: 'Please add a test for files above 10 MB.' },
+    ],
+  },
+  {
+    summary: 'Cache uploaded invoices on the local disk',
+    description: "Reading invoices from S3 is slow, so keep a copy on each web server's disk.",
+    labels: ['storage'],
+    comments: [{ say: 'How big are the files on average?' }, { say: 'We agreed to review the cache idea again after the load test.' }],
+  },
+  {
+    summary: 'Evaluate a message queue for notifications',
+    description: 'Find out whether notifications need a message queue.',
+    labels: ['notifications'],
+    comments: [
+      { text: 'Defer the message queue until after the Q1 launch', reason: 'The team is fully booked until then.' },
+      { say: 'Moving this to the backlog for now.' },
+      { say: "Let's go with email only for the first release." },
+      { say: "Not sure yet, let's discuss on Monday." },
+    ],
+  },
+  {
+    summary: 'Plan the sprint review meeting',
+    description: 'Agenda and room for the sprint review.',
+    labels: [],
+    comments: [
+      { say: 'We agreed to meet on Friday at 10:00 for the sprint review.' },
+      { say: 'Can you book the big room?' },
+      { say: 'Thanks all, see you there.' },
+      { say: 'Agreed. Friday works for me.' },
+    ],
   },
 ];
+
+// The first line a comment shows, and its body.
+export const commentText = (c) => c.say ?? `Decision: ${c.text}`;
+export const commentDoc = (c) => doc(commentText(c), ...(c.reason ? [c.reason] : []));
 
 const hideDemoLabel = (issue) =>
   issue && { ...issue, fields: { ...issue.fields, labels: issue.fields.labels.filter((l) => l !== DEMO_LABEL) } };
@@ -94,13 +194,14 @@ export const seedDemo = async ({ projectId, projectKey }, stores) => {
     created.push(issue);
     await demo.add(projectId, issue.id);
     let previousId;
-    for (const { text, reason, replacesPrevious } of comments) {
-      const comment = await jira.addComment(issue.id, doc(`Decision: ${text}`, reason));
+    for (const c of comments) {
+      const comment = await jira.addComment(issue.id, commentDoc(c));
       if (!comment) throw new Error('Jira refused to add a demo comment');
+      if (c.say) continue;
       await captureComment({ issue: { id: issue.id }, comment: { id: comment.id } }, { jira: reader, store: decisions });
       // Nothing is stored for a secured issue (D-6): say so instead of leaving a demo with no decisions.
       if (!(await decisions.get(comment.id))) throw new Error('The demo comment was not stored: the issue is secured or hidden');
-      if (replacesPrevious) {
+      if (c.replacesPrevious) {
         const old = await decisions.get(previousId);
         await saveDecision(decisions, { ...old, status: 'superseded', supersededBy: comment.id, updatedAt: new Date().toISOString() });
       }
