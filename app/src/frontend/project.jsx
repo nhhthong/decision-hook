@@ -5,6 +5,7 @@ import ForgeReconciler, {
   Button,
   Heading,
   Inline,
+  Link,
   Lozenge,
   SectionMessage,
   Stack,
@@ -12,22 +13,13 @@ import ForgeReconciler, {
   TabList,
   TabPanel,
   Tabs,
-  Tag,
   Text,
   Textfield,
+  useProductContext,
   xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { EmptyState, ErrorState, Loading } from './states.jsx';
-
-const metricCardStyle = xcss({
-  backgroundColor: 'elevation.surface.raised',
-  borderColor: 'color.border',
-  borderStyle: 'solid',
-  borderWidth: 'border.width',
-  borderRadius: 'border.radius.200',
-  padding: 'space.200',
-});
 
 const decisionCardStyle = xcss({
   backgroundColor: 'elevation.surface.raised',
@@ -89,21 +81,13 @@ const tabPanelWrapStyle = xcss({
   width: '100%',
 });
 
-const MetricCard = ({ label, count, badgeLabel, appearance }) => (
-  <Box xcss={metricCardStyle}>
-    <Stack space="space.075">
-      <Inline spread="space-between" alignBlock="center" space="space.100">
-        <Text size="small" color="color.text.subtle" weight="semibold">
-          {label}
-        </Text>
-        <Lozenge appearance={appearance}>{badgeLabel}</Lozenge>
-      </Inline>
-      <Heading size="large">{String(count)}</Heading>
-    </Stack>
-  </Box>
+const IssueLink = ({ issueKey, siteUrl }) => (
+  <Link href={siteUrl ? `${siteUrl}/browse/${issueKey}` : `/browse/${issueKey}`} openNewTab>
+    {issueKey}
+  </Link>
 );
 
-const DecisionCard = ({ decision, isHistory = false }) => (
+const DecisionCard = ({ decision, siteUrl, isHistory = false }) => (
   <Box xcss={isHistory ? historyCardStyle : decisionCardStyle}>
     <Stack space="space.100">
       <Inline spread="space-between" alignBlock="start" space="space.150">
@@ -121,21 +105,21 @@ const DecisionCard = ({ decision, isHistory = false }) => (
         </Text>
       )}
       <Inline space="space.100" alignBlock="center">
-        <Tag text={decision.issue} color={isHistory ? 'standard' : 'blueLight'} />
+        <IssueLink issueKey={decision.issue} siteUrl={siteUrl} />
         <Text size="small" color="color.text.subtlest">
-          Decided on {decision.date}
+          · Decided on {decision.date}
         </Text>
       </Inline>
     </Stack>
   </Box>
 );
 
-const ConflictCard = ({ conflict }) => (
+const ConflictCard = ({ conflict, siteUrl }) => (
   <Box xcss={conflictCardStyle}>
     <Stack space="space.100">
       <Inline spread="space-between" alignBlock="center" space="space.150">
         <Inline space="space.100" alignBlock="center">
-          <Tag text={conflict.issue} color="redLight" />
+          <IssueLink issueKey={conflict.issue} siteUrl={siteUrl} />
           <Lozenge appearance="moved">Possible conflict</Lozenge>
         </Inline>
         <Text size="small" color="color.text.subtlest">
@@ -152,13 +136,13 @@ const ConflictCard = ({ conflict }) => (
         <Text size="small" color="color.text.subtlest">
           Source decision:
         </Text>
-        <Tag text={conflict.decisionIssue} color="blueLight" />
+        <IssueLink issueKey={conflict.decisionIssue} siteUrl={siteUrl} />
       </Inline>
     </Stack>
   </Box>
 );
 
-const SuggestionCard = ({ suggestion, busy, onApprove, onReject }) => (
+const SuggestionCard = ({ suggestion, siteUrl, busy, onApprove, onReject }) => (
   <Box xcss={suggestionCardStyle}>
     <Stack space="space.150">
       <Inline spread="space-between" alignBlock="start" space="space.150">
@@ -177,9 +161,9 @@ const SuggestionCard = ({ suggestion, busy, onApprove, onReject }) => (
       )}
       <Inline spread="space-between" alignBlock="center" space="space.150">
         <Inline space="space.100" alignBlock="center">
-          <Tag text={suggestion.issue} color="purpleLight" />
+          <IssueLink issueKey={suggestion.issue} siteUrl={siteUrl} />
           <Text size="small" color="color.text.subtlest">
-            Suggested on {suggestion.date}
+            · Suggested on {suggestion.date}
           </Text>
         </Inline>
         <Inline space="space.100">
@@ -294,6 +278,8 @@ const matchesQuery = (query, ...fields) => {
 };
 
 const App = () => {
+  const context = useProductContext();
+  const siteUrl = context?.siteUrl || '';
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
@@ -365,10 +351,10 @@ const App = () => {
     );
   }
 
-  const { decisions, conflicts, history, suggestions, incomplete } = data;
+  const { incomplete } = data;
 
   return (
-    <Stack space="space.250">
+    <Stack space="space.200">
       {failed && (
         <ErrorState title="Decision Hook could not refresh this page" onRetry={load}>
           The list below may be out of date.
@@ -381,13 +367,6 @@ const App = () => {
       )}
 
       <DemoToolbar onDone={load} onRefresh={load} />
-
-      <Inline space="space.200" grow="fill">
-        <MetricCard label="Active decisions" count={decisions.length} badgeLabel="Active" appearance="success" />
-        <MetricCard label="Suggested decisions" count={suggestions.length} badgeLabel="Review" appearance="new" />
-        <MetricCard label="Open conflicts" count={conflicts.length} badgeLabel="Alert" appearance="moved" />
-        <MetricCard label="Supersede history" count={history.length} badgeLabel="Archive" appearance="default" />
-      </Inline>
 
       <Textfield
         name="search"
@@ -436,7 +415,9 @@ const App = () => {
           <Box xcss={tabPanelWrapStyle}>
             <Stack space="space.150">
               {filtered.decisions.length > 0 ? (
-                filtered.decisions.map((d, i) => <DecisionCard key={`${i}-${d.issue}`} decision={d} />)
+                filtered.decisions.map((d, i) => (
+                  <DecisionCard key={`${i}-${d.issue}`} decision={d} siteUrl={siteUrl} />
+                ))
               ) : (
                 <EmptyCard
                   text={
@@ -458,6 +439,7 @@ const App = () => {
                   <SuggestionCard
                     key={s.id}
                     suggestion={s}
+                    siteUrl={siteUrl}
                     busy={suggestionBusy}
                     onApprove={decideSuggestion('approveSuggestion')}
                     onReject={decideSuggestion('rejectSuggestion')}
@@ -480,7 +462,9 @@ const App = () => {
           <Box xcss={tabPanelWrapStyle}>
             <Stack space="space.150">
               {filtered.conflicts.length > 0 ? (
-                filtered.conflicts.map((c, i) => <ConflictCard key={`${i}-${c.issue}`} conflict={c} />)
+                filtered.conflicts.map((c, i) => (
+                  <ConflictCard key={`${i}-${c.issue}`} conflict={c} siteUrl={siteUrl} />
+                ))
               ) : (
                 <EmptyCard
                   text={trimmedQuery ? 'No open conflicts match your filter.' : 'No open conflicts.'}
@@ -495,7 +479,7 @@ const App = () => {
             <Stack space="space.150">
               {filtered.history.length > 0 ? (
                 filtered.history.map((d, i) => (
-                  <DecisionCard key={`${i}-${d.issue}`} decision={d} isHistory />
+                  <DecisionCard key={`${i}-${d.issue}`} decision={d} siteUrl={siteUrl} isHistory />
                 ))
               ) : (
                 <EmptyCard

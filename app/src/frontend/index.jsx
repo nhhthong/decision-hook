@@ -7,6 +7,7 @@ import ForgeReconciler, {
   Heading,
   Inline,
   Label,
+  Link,
   Lozenge,
   SectionMessage,
   Stack,
@@ -15,6 +16,7 @@ import ForgeReconciler, {
   TextArea,
   Textfield,
   User,
+  useProductContext,
   xcss,
 } from '@forge/react';
 import { events, invoke } from '@forge/bridge';
@@ -43,7 +45,13 @@ const panelHistoryCardStyle = xcss({
 const RELOAD_AFTER_CHANGE_MS = [3000, 8000];
 const RELOAD_WHEN_EMPTY_MS = 6000;
 
-const Decision = ({ decision, supersededByText, onSupersede, onRetire, onReplace, insideBanner = false }) => {
+const IssueLink = ({ issueKey, siteUrl }) => (
+  <Link href={siteUrl ? `${siteUrl}/browse/${issueKey}` : `/browse/${issueKey}`} openNewTab>
+    {issueKey}
+  </Link>
+);
+
+const Decision = ({ decision, siteUrl, supersededByText, onSupersede, onRetire, onReplace, insideBanner = false }) => {
   const [superseding, setSuperseding] = useState(false);
   const content = (
     <Stack space="space.075">
@@ -58,7 +66,8 @@ const Decision = ({ decision, supersededByText, onSupersede, onRetire, onReplace
       )}
       {decision.reason && <Text color="color.text.subtle">{decision.reason}</Text>}
       <Text size="small" color="color.text.subtlest">
-        Decided by <User accountId={decision.authorId} /> on {decision.createdAt.slice(0, 10)} in {decision.issueKey}
+        Decided by <User accountId={decision.authorId} /> on {decision.createdAt.slice(0, 10)} in{' '}
+        <IssueLink issueKey={decision.issueKey} siteUrl={siteUrl} />
       </Text>
       {(decision.labels.length > 0 || decision.components.length > 0) && (
         <Inline space="space.050" shouldWrap>
@@ -209,6 +218,8 @@ const Suggestion = ({ suggestion, onApprove, onReject }) => (
 );
 
 const App = () => {
+  const context = useProductContext();
+  const siteUrl = context?.siteUrl || '';
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [actionError, setActionError] = useState(false);
@@ -350,7 +361,7 @@ const App = () => {
           <Stack space="space.200">
             {conflicts.map((d) => (
               <Stack key={d.commentId} space="space.100" alignInline="start">
-                <Decision decision={d} insideBanner onRetire={d.stillValid ? retire : undefined} />
+                <Decision decision={d} siteUrl={siteUrl} insideBanner onRetire={d.stillValid ? retire : undefined} />
                 <Button onClick={() => dismiss(d.commentId)}>Not a conflict</Button>
               </Stack>
             ))}
@@ -361,6 +372,7 @@ const App = () => {
         <Decision
           key={d.commentId}
           decision={d}
+          siteUrl={siteUrl}
           supersededByText={decisions.find((x) => x.commentId === d.supersededBy)?.text}
           onSupersede={onSuperseded}
           onRetire={retire}
