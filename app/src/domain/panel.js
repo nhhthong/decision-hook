@@ -8,6 +8,9 @@ export const openDecision = async (row, { dismissals, decisions }) => {
 };
 
 // What the issue panel shows: the decisions taken on the issue and the decisions it may go against.
+// D-50: a decision dismissed as Not a conflict on this many tickets is asked about: still valid?
+export const STILL_VALID_AFTER = 3;
+
 export const panelData = async ({ issueId, projectId }, { decisions, conflicts, dismissals, jira }) => {
   const [own, open] = await Promise.all([decisions.listForIssue(issueId), conflicts.listForIssue(issueId)]);
   const [visibleOwn, against] = await Promise.all([
@@ -19,8 +22,11 @@ export const panelData = async ({ issueId, projectId }, { decisions, conflicts, 
       }),
     ),
   ]);
-  return {
-    decisions: visibleOwn.filter(Boolean),
-    conflicts: against.filter(Boolean).slice(0, 3),
-  };
+  const flag = async (d) =>
+    d.status === 'active' && (await dismissals.count(d.commentId)) >= STILL_VALID_AFTER ? { ...d, stillValid: true } : d;
+  const [shownOwn, shownAgainst] = await Promise.all([
+    Promise.all(visibleOwn.filter(Boolean).map(flag)),
+    Promise.all(against.filter(Boolean).slice(0, 3).map(flag)),
+  ]);
+  return { decisions: shownOwn, conflicts: shownAgainst };
 };

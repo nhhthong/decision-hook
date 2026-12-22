@@ -4,6 +4,7 @@ import { dismissConflict } from '../domain/dismiss.js';
 import { projectOverview } from '../domain/overview.js';
 import { panelData } from '../domain/panel.js';
 import { recordDecision } from '../domain/record.js';
+import { retireDecision } from '../domain/retire.js';
 import { supersedeDecision } from '../domain/supersede.js';
 import { changeRerank } from '../domain/switch.js';
 import { jira, jiraAsUser } from '../handlers/jira.js';
@@ -70,6 +71,13 @@ resolver.define('supersede', ({ payload, context }) =>
       reason: payload?.reason,
     },
     { jira, user: jiraAsUser, decisions: decisionStore },
+  ),
+);
+
+resolver.define('retire', ({ payload, context }) =>
+  retireDecision(
+    { decisionId: payload?.decisionId, projectId: context.extension.project.id, accountId: context.accountId },
+    { decisions: decisionStore, user: jiraAsUser },
   ),
 );
 
