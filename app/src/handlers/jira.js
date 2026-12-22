@@ -23,6 +23,15 @@ const client = (as) => {
   return {
     getProject: (key) => read(route`/rest/api/3/project/${key}`),
     createIssue: (fields) => send(route`/rest/api/3/issue`, 'POST', { fields }),
+    // A plain "Relates" link between two issues; false when Jira refuses it (201 has no body, so read() cannot tell).
+    linkIssues: async (inwardId, outwardId) =>
+      (
+        await as().requestJira(route`/rest/api/3/issueLink`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: { name: 'Relates' }, inwardIssue: { id: inwardId }, outwardIssue: { id: outwardId } }),
+        })
+      ).ok,
     // false when the workflow offers no way to a Done status or Jira refuses it; the issue stays where it is.
     finishIssue: async (issueId) => {
       const found = await read(route`/rest/api/3/issue/${issueId}/transitions`);

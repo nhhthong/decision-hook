@@ -143,7 +143,7 @@ export const ISSUES = [
     ],
   },
   // `epic` makes the issue an Epic, `parent` links it under the epic of that summary, `done` moves it to a Done status.
-  // A project without an Epic type or a way to Done gets a plain issue and no parent link or move: the seed does not fail.
+  // A project without an Epic type gets a plain issue and a "Relates" link to it instead of a parent (D-49 reads both); one without a way to Done is not moved. The seed does not fail.
   {
     summary: 'Platform data storage',
     description: 'Epic for every storage choice of the platform.',
@@ -230,13 +230,14 @@ export const seedDemo = async ({ projectId, projectKey }, stores) => {
     const issue = await jira.createIssue({
       project: { key: projectKey },
       issuetype: { id: (epic && epicType ? epicType : type).id },
-      ...(parent && parents.get(parent) ? { parent: { id: parents.get(parent) } } : {}),
+      ...(parent && epicType && parents.get(parent) ? { parent: { id: parents.get(parent) } } : {}),
       summary,
       description: doc(description),
       labels: [DEMO_LABEL, ...labels],
     });
     if (!issue) return null;
-    if (epic && epicType) parents.set(summary, issue.id);
+    if (epic) parents.set(summary, issue.id);
+    if (parent && !epicType && parents.has(parent)) await jira.linkIssues(issue.id, parents.get(parent));
     await turn(() => demo.add(projectId, issue.id));
     let previousId;
     for (const c of comments) {
