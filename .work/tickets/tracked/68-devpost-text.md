@@ -4,7 +4,7 @@
 **Parent:** submission-m5-m7
 **Requirements:** R12.5, R12.6, R0.1, R0.3
 **Blocked by:** #65
-**Status:** in-review
+**Status:** done
 **Tracker:** https://github.com/nhhthong/decision-hook/issues/68
 **New infrastructure:** none
 **Files:** docs/devpost/description.md, docs/devpost/technology.md, docs/devpost/bonus-mcp.md, docs/devpost/bonus-agents.md
@@ -19,7 +19,7 @@
 - [x] Technology explanation lists each Forge module and product used, matching the production manifest
 - [x] Each bonus write-up says what was built and how a judge can see it
 - [x] No unlicensed music or brand marks are referenced (R0.13)
-- [ ] The user reviews the text
+- [x] The user reviews the text
 
 ## Test plan (added by /dev:implement-ticket)
 
@@ -27,4 +27,4 @@ Manual review against `app/manifest.yml`, `README.md`, `PRIVACY.md`, and `docs/r
 
 ## Result
 
-Wrote all four English Devpost files ready to paste: `docs/devpost/description.md`, `docs/devpost/technology.md`, `docs/devpost/bonus-mcp.md`, and `docs/devpost/bonus-agents.md`. Waiting for the user to review the text before closing #68.
+Wrote all four English Devpost files (`docs/devpost/description.md`, `docs/devpost/technology.md`, `docs/devpost/bonus-mcp.md`, `docs/devpost/bonus-agents.md`), refined the Devpost form copy with `blader/humanizer`, filled Steps 2–4 on Devpost, and the user submitted the entry at https://devpost.com/software/decision-hook (N-61).

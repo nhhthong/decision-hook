@@ -71,7 +71,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - core-m2 (#21): R11.1, R1.1, R1.2, R1.3, R2.1, R2.2, R2.3, R2.4, R4.4. cut (done). #22 comment capture shows on the issue panel. #24 possible conflicts. #25 Not a conflict. #23 Rovo agent lists decisions. #26 Record decision button. #27 Supersede active decision. #29 Hide restricted-comment decisions.
 - ai-mcp-m3 (#38): R4.1, R4.2, R4.3, R5.1, R5.2, R5.3, R5.4, R5.5, R5.6. cut (#39-#45 done; #45 verified 4-step MCP flow on dev site). #39 rovo:mcp and get_decisions_for. #40 check_against_decisions. #41 record_decision MCP. #42 Rovo why-answers. #43 Rovo record decision. #44 skill.md and Claude Code guide. #45 4-step MCP verification.
 - ui-optional-m4 (#48): R3.1, R3.2, R6.1, R7.1, R7.2, R8.1 (dropped, D-38). cut. #49 Graph real-data spike (done, no-go D-38). #50 project overview page. #51 seed and delete demo data. #52 LLM re-score with switch. #53 issue panel states. #54 Graph context (dropped, D-38). #55 walk the demo script. R9.1 dropped (D-16); R12.12 closed (O-8).
-- submission-m5-m7 (#63): R12.1, R12.2, R12.3, R12.4, R12.5, R12.6, R12.7, R12.8, R12.9, R12.10. cut. #64 MCP with Rovo off (done, O-6 closed D-47). #65 production deploy with final scopes (done, app 2.3.0 N-59). #66 Sharing link and second-site install (done, vnj-ss N-54..N-56). #67 English README (done, D-45). #68 Devpost texts (open). #69 video script (dropped, D-46). #70 submit and freeze (open, blocked by #68 and video D-46). #72 move the panel to issueContext (done, N-45/N-47). R10.8 met by #66 (D-44).
+- submission-m5-m7 (#63): R12.1, R12.2, R12.3, R12.4, R12.5, R12.6, R12.7, R12.8, R12.9, R12.10. done. #64 MCP with Rovo off (done, O-6 closed D-47). #65 production deploy with final scopes (done, app 2.3.0 N-59). #66 Sharing link and second-site install (done, vnj-ss N-54..N-56). #67 English README (done, D-45). #68 Devpost texts (done, N-61). #69 video script (dropped, D-46; final 1080p video uploaded https://youtu.be/SZSyR2SxjpI). #70 submit and freeze (done, N-61, production frozen D-48). #72 move the panel to issueContext (done, N-45/N-47). R10.8 met by #66 (D-44).
 
 ## Open points
 - ✅ O-1: D-15.
@@ -106,7 +106,7 @@ Markers: ✅ decided · ⚠️ open · ❌ blocked by an outside party.
 - D-19: "Not a conflict" is kept for any decision of the project; anyone who can view the issue may click.
 - D-20: the Rovo action reads Jira as the person asking.
 - D-21: the panel form needs the right to comment (#26).
-- D-22..D-47: recorded in `.work/notes.md`.
+- D-22..D-48: recorded in `.work/notes.md`.
 
 ## Infrastructure
 | Component | First needed by | Status |
