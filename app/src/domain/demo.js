@@ -4,6 +4,12 @@ import { saveDecision } from './save.js';
 
 export const DEMO_LABEL = 'dh-demo';
 
+// The list of demo ids is one stored value, read then written: runs one after the other, the rest of Seed and Delete overlap.
+const inTurn = () => {
+  let last = Promise.resolve();
+  return (task) => (last = last.then(task));
+};
+
 const doc = (...lines) => ({
   type: 'doc',
   version: 1,
@@ -180,19 +186,25 @@ const hideDemoLabel = (issue) =>
 // refuses the delete (the project gives the app no Delete Issues permission).
 export const deleteDemo = async ({ projectId }, { jira, decisions, conflicts, dismissals, demo }) => {
   const ids = await demo.list(projectId);
+  const inProject = await conflicts.listForProject(projectId);
+  const turn = inTurn();
+  // One issue at a time would pass the 25 s a resolver has once the seed holds 16 issues.
   // Rows first, the Jira issue last: once the issue is gone a rerun could not tell which rows were its own.
-  for (const id of ids) {
-    const own = await decisions.listForIssue(id);
-    const ownIds = new Set(own.map((d) => d.commentId));
-    const pointing = (await conflicts.listForProject(projectId)).filter((c) => c.issueId === id || ownIds.has(c.decisionId));
-    for (const c of pointing) await conflicts.remove(c.issueId, c.decisionId);
-    for (const c of await conflicts.listForIssue(id)) await conflicts.remove(c.issueId, c.decisionId);
-    for (const d of await dismissals.listForIssue(id)) await dismissals.remove(d.issueId, d.decisionId);
-    for (const d of own) await decisions.remove(d.commentId);
-    if ((await jira.deleteIssue(id)) === false) return null;
-    await demo.remove(projectId, id);
-  }
-  return { deleted: ids.length };
+  const refused = await Promise.all(
+    ids.map(async (id) => {
+      const own = await decisions.listForIssue(id);
+      const ownIds = new Set(own.map((d) => d.commentId));
+      const pointing = inProject.filter((c) => c.issueId === id || ownIds.has(c.decisionId));
+      for (const c of pointing) await conflicts.remove(c.issueId, c.decisionId);
+      for (const c of await conflicts.listForIssue(id)) await conflicts.remove(c.issueId, c.decisionId);
+      for (const d of await dismissals.listForIssue(id)) await dismissals.remove(d.issueId, d.decisionId);
+      for (const d of own) await decisions.remove(d.commentId);
+      if ((await jira.deleteIssue(id)) === false) return true;
+      await turn(() => demo.remove(projectId, id));
+      return false;
+    }),
+  );
+  return refused.some(Boolean) ? null : { deleted: ids.length };
 };
 
 // Replaces the demo data of the project with a fresh set.
@@ -210,9 +222,10 @@ export const seedDemo = async ({ projectId, projectKey }, stores) => {
   // The demo label is bookkeeping: it must not make every decision match every demo issue.
   const reader = { ...jira, getIssue: async (id) => hideDemoLabel(await jira.getIssue(id)) };
 
-  const created = [];
   const parents = new Map();
-  for (const { summary, description, labels, comments, epic, parent, done } of ISSUES) {
+  const turn = inTurn();
+  // null when Jira refuses to create the issue.
+  const seedOne = async ({ summary, description, labels, comments, epic, parent, done }) => {
     const issue = await jira.createIssue({
       project: { key: projectKey },
       issuetype: { id: (epic && epicType ? epicType : type).id },
@@ -221,13 +234,9 @@ export const seedDemo = async ({ projectId, projectKey }, stores) => {
       description: doc(description),
       labels: [DEMO_LABEL, ...labels],
     });
-    if (!issue) {
-      if (created.length === 0) return null;
-      throw new Error('Jira refused to create a demo issue');
-    }
-    created.push(issue);
+    if (!issue) return null;
     if (epic && epicType) parents.set(summary, issue.id);
-    await demo.add(projectId, issue.id);
+    await turn(() => demo.add(projectId, issue.id));
     let previousId;
     for (const c of comments) {
       const comment = await jira.addComment(issue.id, commentDoc(c));
@@ -243,7 +252,29 @@ export const seedDemo = async ({ projectId, projectKey }, stores) => {
       previousId = comment.id;
     }
     if (done) await jira.finishIssue(issue.id);
+    return issue;
+  };
+
+  // The first issue and the epics go first: a refusal on the first means no permission, and a child needs the id of its epic.
+  // The rest overlap, since 16 issues one after the other pass the 25 s a resolver has.
+  const early = ISSUES.filter((i, n) => n === 0 || i.epic);
+  const made = new Map();
+  for (const def of early) {
+    const issue = await seedOne(def);
+    if (!issue) {
+      if (made.size === 0) return null;
+      throw new Error('Jira refused to create a demo issue');
+    }
+    made.set(def, issue);
   }
-  for (const { id } of created) await checkIssue({ eventType: 'avi:jira:created:issue', issue: { id } }, { ...stores, jira });
+  await Promise.all(
+    ISSUES.filter((i) => !made.has(i)).map(async (def) => {
+      const issue = await seedOne(def);
+      if (!issue) throw new Error('Jira refused to create a demo issue');
+      made.set(def, issue);
+    }),
+  );
+  const created = ISSUES.map((def) => made.get(def));
+  await Promise.all(created.map(({ id }) => checkIssue({ eventType: 'avi:jira:created:issue', issue: { id } }, { ...stores, jira })));
   return { issues: created.map((i) => i.key) };
 };
