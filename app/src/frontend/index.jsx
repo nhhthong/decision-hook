@@ -154,11 +154,26 @@ const RecordForm = ({ onSaved }) => {
   );
 };
 
+// D-49: a comment that sounds like a decision, waiting for a person to approve or reject it.
+const Suggestion = ({ suggestion, onApprove, onReject }) => (
+  <Stack space="space.050" alignInline="start">
+    <Text>{suggestion.text}</Text>
+    <Text>Suggested from a comment on {suggestion.issueKey}</Text>
+    <ButtonGroup>
+      <Button appearance="primary" onClick={() => onApprove(suggestion.commentId)}>
+        Approve
+      </Button>
+      <Button onClick={() => onReject(suggestion.commentId)}>Reject</Button>
+    </ButtonGroup>
+  </Stack>
+);
+
 const App = () => {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [actionError, setActionError] = useState(false);
   const [retireError, setRetireError] = useState(false);
+  const [suggestionError, setSuggestionError] = useState(false);
   const load = useCallback(() => {
     setFailed(false);
     invoke('list').then(setData, () => setFailed(true));
@@ -177,7 +192,7 @@ const App = () => {
     };
   }, [refresh]);
   // A new issue gets its conflicts a moment after it is created, so a panel opened at once can look empty.
-  const empty = Boolean(data) && data.decisions.length === 0 && data.conflicts.length === 0;
+  const empty = Boolean(data) && data.decisions.length === 0 && data.conflicts.length === 0 && data.suggestions.length === 0;
   useEffect(() => {
     if (!empty) return undefined;
     const timer = setTimeout(refresh, RELOAD_WHEN_EMPTY_MS);
@@ -191,7 +206,7 @@ const App = () => {
       </ErrorState>
     );
   }
-  const { decisions, conflicts } = data;
+  const { decisions, conflicts, suggestions } = data;
   // Removed here, not reloaded: two clicks must not bring each other's conflict back.
   const dismiss = (decisionId) => {
     setActionError(false);
@@ -207,11 +222,27 @@ const App = () => {
       (retired) =>
         retired
           ? setData((shown) => ({
+              ...shown,
               decisions: shown.decisions.map((d) => (d.commentId === decisionId ? retired : d)),
               conflicts: shown.conflicts.filter((d) => d.commentId !== decisionId),
             }))
           : setRetireError(true),
       () => setRetireError(true),
+    );
+  };
+  // Approve adds the decision to the list at once: the list of the issue may lag a moment behind the write. Both need the right to comment.
+  const decide = (name) => (suggestionId) => {
+    setSuggestionError(false);
+    return invoke(name, { suggestionId }).then(
+      (result) =>
+        result
+          ? setData((shown) => ({
+              ...shown,
+              decisions: name === 'approveSuggestion' ? [result, ...shown.decisions.filter((d) => d.commentId !== result.commentId)] : shown.decisions,
+              suggestions: shown.suggestions.filter((s) => s.commentId !== suggestionId),
+            }))
+          : setSuggestionError(true),
+      () => setSuggestionError(true),
     );
   };
   const onSaved = (saved) =>
@@ -221,6 +252,7 @@ const App = () => {
     }));
   const onSuperseded = ({ replaced, created }) =>
     setData((shown) => ({
+      ...shown,
       decisions: [
         created,
         ...shown.decisions
@@ -235,12 +267,26 @@ const App = () => {
       {actionError && (
         <ErrorState title="Could not dismiss the conflict">Nothing was changed. Try Not a conflict again.</ErrorState>
       )}
+      {suggestionError && (
+        <ErrorState title="Could not decide on the suggestion">
+          Nothing was changed. You may need permission to comment on the issue, or the comment may have changed.
+        </ErrorState>
+      )}
+      {suggestions.length > 0 && (
+        <SectionMessage appearance="discovery" title="Suggested decisions">
+          <Stack space="space.200">
+            {suggestions.map((s) => (
+              <Suggestion key={s.commentId} suggestion={s} onApprove={decide('approveSuggestion')} onReject={decide('rejectSuggestion')} />
+            ))}
+          </Stack>
+        </SectionMessage>
+      )}
       {retireError && (
         <ErrorState title="Could not retire the decision">
           Nothing was changed. You may need permission to comment on the issue of the decision.
         </ErrorState>
       )}
-      {decisions.length === 0 && conflicts.length === 0 && (
+      {decisions.length === 0 && conflicts.length === 0 && suggestions.length === 0 && (
         <EmptyState>No decisions yet. Use Record decision or start a comment with "Decision:".</EmptyState>
       )}
       {conflicts.length > 0 && (

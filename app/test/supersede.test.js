@@ -127,6 +127,7 @@ test('a superseded decision raises no warning in panelData and findCandidates', 
       conflicts: {
         listForIssue: async () => [{ issueId: '10002', decisionId: replaced.commentId }],
       },
+      suggestions: { listForIssue: async () => [], listForProject: async () => [] },
       dismissals: { get: async () => null },
       jira: f.jira,
     },

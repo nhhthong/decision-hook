@@ -1,4 +1,5 @@
 import { visibleOrHidden } from './visible.js';
+import { visiblePending } from './suggest.js';
 
 // The decision a conflict row still stands for: not dismissed, still active. Store reads only.
 export const openDecision = async (row, { dismissals, decisions }) => {
@@ -11,8 +12,8 @@ export const openDecision = async (row, { dismissals, decisions }) => {
 export const STILL_VALID_AFTER = 3;
 
 // What the issue panel shows: the decisions taken on the issue and the decisions it may go against.
-export const panelData = async ({ issueId, projectId }, { decisions, conflicts, dismissals, jira }) => {
-  const [own, open] = await Promise.all([decisions.listForIssue(issueId), conflicts.listForIssue(issueId)]);
+export const panelData = async ({ issueId, projectId }, { decisions, conflicts, dismissals, suggestions, jira }) => {
+  const [own, open, waiting] = await Promise.all([decisions.listForIssue(issueId), conflicts.listForIssue(issueId), suggestions.listForIssue(issueId)]);
   const [visibleOwn, against] = await Promise.all([
     Promise.all(own.map(async (d) => ((await visibleOrHidden(d, projectId, jira)) ? d : null))),
     Promise.all(
@@ -30,5 +31,5 @@ export const panelData = async ({ issueId, projectId }, { decisions, conflicts, 
     Promise.all(visibleOwn.filter(Boolean).map(flag)),
     Promise.all(against.filter(Boolean).slice(0, 3).map(flag)),
   ]);
-  return { decisions: shownOwn, conflicts: shownAgainst };
+  return { decisions: shownOwn, conflicts: shownAgainst, suggestions: await visiblePending(waiting, projectId, jira) };
 };

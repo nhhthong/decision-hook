@@ -14,7 +14,7 @@ const world = ({ allowed = true, canDelete = true, real = [], refuse = null, sec
   const comments = new Map();
   const log = { deleted: [], created: 0, refuse };
   let next = 100;
-  const rows = { decisions: new Map(), conflicts: new Map(), dismissals: new Map(), demo: new Map() };
+  const rows = { decisions: new Map(), conflicts: new Map(), dismissals: new Map(), suggestions: new Map(), demo: new Map() };
   const jira = {
     getProject: async () => ({
       issueTypes: [{ id: '5', subtask: true, hierarchyLevel: -1 }, { id: '10', subtask: false, hierarchyLevel: 0 }, ...(epics ? [{ id: '11', subtask: false, hierarchyLevel: 1 }] : [])],
@@ -69,12 +69,17 @@ const world = ({ allowed = true, canDelete = true, real = [], refuse = null, sec
     remove: async (issueId, decisionId) => void rows.dismissals.delete(`${issueId}-${decisionId}`),
     listForIssue: async (issueId) => [...rows.dismissals.values()].filter((r) => r.issueId === issueId),
   };
+  const suggestions = {
+    add: async (row) => !rows.suggestions.has(row.commentId) && !!rows.suggestions.set(row.commentId, row),
+    remove: async (commentId) => void rows.suggestions.delete(commentId),
+    listForIssue: async (issueId) => [...rows.suggestions.values()].filter((r) => r.issueId === issueId),
+  };
   const demo = {
     list: async (projectId) => rows.demo.get(projectId) ?? [],
     add: async (projectId, id) => void rows.demo.set(projectId, [...(rows.demo.get(projectId) ?? []), id]),
     remove: async (projectId, id) => void rows.demo.set(projectId, (rows.demo.get(projectId) ?? []).filter((x) => x !== id)),
   };
-  return { deps: { jira, decisions, conflicts, dismissals, demo }, issues, rows, log, comments };
+  return { deps: { jira, decisions, conflicts, dismissals, suggestions, demo }, issues, rows, log, comments };
 };
 
 const demoIssues = (w) => [...w.issues.values()].filter((i) => i.fields.labels.includes('dh-demo'));

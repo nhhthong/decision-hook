@@ -1,5 +1,6 @@
 import { collectProjectDecisions, formatDecisions } from './list.js';
 import { openDecision } from './panel.js';
+import { visiblePending } from './suggest.js';
 import { sourceVisible } from './visible.js';
 
 const MAX_CONFLICTS = 30;
@@ -47,15 +48,25 @@ const openConflicts = async (projectId, { decisions, conflicts, dismissals, jira
 
 // What the project page shows. jira reads as the person asking (D-20): a source they cannot see is left out (D-6).
 export const projectOverview = async ({ projectId }, stores) => {
-  const [{ items, incomplete }, conflicts] = await Promise.all([
+  const [{ items, incomplete }, conflicts, waiting] = await Promise.all([
     collectProjectDecisions(projectId, stores),
     openConflicts(projectId, stores),
+    stores.suggestions.listForProject(projectId),
   ]);
+  // shortcut: the newest thirty pending suggestions, two Jira reads each.
+  const pending = waiting.filter((s) => s.status === 'pending').sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, MAX_CONFLICTS);
+  const suggestions = (await visiblePending(pending, projectId, stores.jira)).map((s) => ({
+    id: s.commentId,
+    issue: s.issueKey,
+    text: s.text,
+    date: s.createdAt.slice(0, 10),
+  }));
   const all = formatDecisions(items);
   return {
     decisions: all.filter((d) => d.status === 'active'),
     history: all.filter((d) => d.status !== 'active'),
     conflicts: conflicts.items,
+    suggestions,
     incomplete: incomplete || conflicts.incomplete,
   };
 };

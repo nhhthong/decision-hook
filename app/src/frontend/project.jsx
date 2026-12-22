@@ -57,6 +57,40 @@ const DemoButtons = ({ onDone }) => {
   );
 };
 
+// D-49: the person needs the right to comment on the issue of the suggestion; the answer is empty when they do not have it.
+const Suggestions = ({ suggestions, onChanged }) => {
+  const [failed, setFailed] = useState(false);
+  const decide = (name, id) => {
+    setFailed(false);
+    invoke(name, { suggestionId: id }).then((result) => (result ? onChanged() : setFailed(true)), () => setFailed(true));
+  };
+  return (
+    <Stack space="space.100">
+      {failed && (
+        <SectionMessage appearance="error">
+          <Text>Nothing was changed. You may need permission to comment on that issue, or the comment may have changed.</Text>
+        </SectionMessage>
+      )}
+      <Section title="Suggested decisions" empty="No comment is waiting to become a decision.">
+        {suggestions.map((s) => (
+          <Stack key={s.id} space="space.050" alignInline="start">
+            <Text>{s.text}</Text>
+            <Text>
+              Suggested on {s.date} from a comment on {s.issue}
+            </Text>
+            <Inline space="space.100">
+              <Button appearance="primary" onClick={() => decide('approveSuggestion', s.id)}>
+                Approve
+              </Button>
+              <Button onClick={() => decide('rejectSuggestion', s.id)}>Reject</Button>
+            </Inline>
+          </Stack>
+        ))}
+      </Section>
+    </Stack>
+  );
+};
+
 const App = () => {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -76,7 +110,7 @@ const App = () => {
     );
   }
 
-  const { decisions, conflicts, history, incomplete } = data;
+  const { decisions, conflicts, history, suggestions, incomplete } = data;
   return (
     <Stack space="space.300">
       {failed && (
@@ -95,6 +129,7 @@ const App = () => {
           <Decision key={`${i}-${d.issue}`} decision={d} />
         ))}
       </Section>
+      <Suggestions suggestions={suggestions} onChanged={load} />
       <Section title="Open conflicts" empty="No open conflicts.">
         {conflicts.map((c, i) => (
           <Stack key={`${i}-${c.issue}`} space="space.050">

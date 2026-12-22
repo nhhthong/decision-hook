@@ -281,6 +281,37 @@ app:
               - projectId
             range:
               - createdAt
+      # D-49: a comment that says a decision was made, waiting for a person. The key is the comment id.
+      - name: suggestion
+        attributes:
+          issueId:
+            type: string
+          issueKey:
+            type: string
+          projectId:
+            type: string
+          commentId:
+            type: string
+          text:
+            type: string
+          authorId:
+            type: string
+          # pending or rejected; an approved suggestion is deleted.
+          status:
+            type: string
+          createdAt:
+            type: string
+        indexes:
+          - name: by-issue
+            partition:
+              - issueId
+            range:
+              - createdAt
+          - name: by-project
+            partition:
+              - projectId
+            range:
+              - createdAt
       - name: dismissal
         attributes:
           issueId:
