@@ -8,6 +8,24 @@ Decision Hook is a Forge app for Jira. It records the decisions your team writes
 
 Codegeist 2026 entry in Apps for Software Teams, also up for the Best Agents (`rovo:agent`) and Atlassian MCP (`rovo:mcp`) bonuses.
 
+## Why it matters
+
+**The problem.** Software teams settle questions in Jira comments, and weeks later nobody remembers where. A teammate opens a ticket that goes against a decision, or a coding agent plans work the team already rejected. The team has the same debate again, or ships the contradiction.
+
+**Who it is for.** Software teams that plan in Jira, and the coding agents that work with them.
+
+**What is different.** A decision log only helps when people fill it in and remember to read it. Decision Hook picks decisions up from ordinary comments, a person approves them, and the warning appears on the new ticket itself. The same decisions reach Rovo chat and any MCP client before code is written.
+
+## How it meets the Codegeist requirements
+
+| Requirement | In this app |
+|---|---|
+| Built on Forge | Every module runs on Forge, with Forge storage and no external network calls |
+| Integrates an Atlassian product | Jira: issue panel, project page, and issue and comment events. Rovo: agent and MCP tools |
+| Theme: the right knowledge at the right time | Past decisions show up on the ticket, in chat and in the coding agent when new work touches them |
+| Best Agents bonus | `rovo:agent` "Decision Hook" with two actions: list decisions and record a decision |
+| Atlassian MCP bonus | `rovo:mcp` with three tools, see [MCP tools for Claude Code](#mcp-tools-for-claude-code) |
+
 ## What it does
 
 - A comment that starts with `Decision:` or the Rovo agent creates a decision. A comment that says a decision was made (checked by the LLM), or one proposed by an MCP client, becomes a suggestion that a person approves or rejects in the issue panel. A suggestion that looks like it reverses an active decision asks "Replaces X?". A person can also mark a decision superseded or retired.
