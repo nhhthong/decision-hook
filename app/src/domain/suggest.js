@@ -1,5 +1,7 @@
 import { plainText } from './decision.js';
-import { commentVisible, visibleOrHidden } from './visible.js';
+import { keyFor } from './record.js';
+import { decisionSummary } from './list.js';
+import { commentVisible, hasComment, visibleOrHidden } from './visible.js';
 import { saveDecision } from './save.js';
 
 // D-10: English only. A comment that says the team decided, agreed or chose something, without the `Decision:` marker.
@@ -25,13 +27,15 @@ export const cueDecision = (body) => {
 };
 
 // D-6: the caller has already seen that the comment is visible and the issue is not secured. Idempotent per comment id.
-export const suggestComment = async ({ comment, issue, text }, { suggestions }) =>
+export const suggestComment = async ({ comment, issue, text, reason }, { suggestions }) =>
   suggestions.add({
     commentId: comment.id,
     issueId: issue.id,
     issueKey: issue.key,
     projectId: issue.fields.project.id,
     text,
+    // The entity store refuses an empty string.
+    ...(reason && { reason }),
     authorId: comment.author.accountId,
     createdAt: comment.created,
     status: 'pending',
@@ -62,9 +66,10 @@ export const approveSuggestion = async (input, { suggestions, decisions, jira, u
   const suggestion = await decidable(input, { suggestions, user });
   if (!suggestion) return null;
   // D-6: the comment may have been restricted or deleted, and the issue secured or moved, since the suggestion was made.
-  const comment = await jira.getComment(suggestion.issueId, suggestion.commentId);
+  // A suggestion from a coding agent has no comment (R5.3).
   const issue = await jira.getIssue(suggestion.issueId);
-  if (!commentVisible(comment) || !issue || issue.fields.security || issue.fields.project.id !== input.projectId) return null;
+  if (!issue || issue.fields.security || issue.fields.project.id !== input.projectId) return null;
+  if (hasComment(suggestion.commentId) && !commentVisible(await jira.getComment(suggestion.issueId, suggestion.commentId))) return null;
 
   // A decision already there (the comment was edited to start with Decision:) is kept as it is.
   let decision = await decisions.get(suggestion.commentId);
@@ -75,6 +80,7 @@ export const approveSuggestion = async (input, { suggestions, decisions, jira, u
       issueKey: issue.key,
       projectId: input.projectId,
       text: suggestion.text,
+      ...(suggestion.reason && { reason: suggestion.reason }),
       authorId: suggestion.authorId,
       createdAt: suggestion.createdAt,
       updatedAt: new Date().toISOString(),
@@ -94,4 +100,25 @@ export const rejectSuggestion = async (input, { suggestions, user }) => {
   if (!suggestion) return null;
   await suggestions.set({ ...suggestion, status: 'rejected' });
   return true;
+};
+
+// R5.3, D-49: a coding agent proposes a decision, a person approves it. One row per issue and text, so a repeated call adds nothing.
+// Returns the decision when the same one is already recorded, else the pending (or rejected) suggestion.
+export const proposeDecision = async ({ issue, accountId, text, reason }, { suggestions, decisions }) => {
+  const commentId = keyFor(issue.id, text.trim(), 'mcp');
+  const recorded = await decisions.get(commentId);
+  if (recorded) return { decision: { ...decisionSummary(recorded), status: recorded.status } };
+  await suggestions.add({
+    commentId,
+    issueId: issue.id,
+    issueKey: issue.key,
+    projectId: issue.fields.project.id,
+    text: text.trim(),
+    ...(reason?.trim() && { reason: reason.trim() }),
+    authorId: accountId,
+    createdAt: new Date().toISOString(),
+    status: 'pending',
+  });
+  const row = await suggestions.get(commentId);
+  return { suggestion: { decision: row.text, ...(row.reason && { reason: row.reason }), status: row.status, issue: row.issueKey, date: row.createdAt.slice(0, 10) } };
 };

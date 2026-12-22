@@ -1,6 +1,7 @@
 import { findCandidates } from './candidates.js';
 import { PROJECT_KEY, decisionSummary, projectDecisions } from './list.js';
-import { ISSUE_KEY, limitError, recordChecked } from './record.js';
+import { ISSUE_KEY, limitError } from './record.js';
+import { proposeDecision } from './suggest.js';
 import { visibleOrHidden } from './visible.js';
 
 const resolveBrowsableProject = async ({ projectKey, accountId }, jira) => {
@@ -87,11 +88,11 @@ const validateRecordInput = ({ issueKey, text, reason }) => {
   return { issueKey: issueKey.toUpperCase() };
 };
 
-// MCP tool record_decision: records an active mcp:-scoped decision after verifying browse + comment permissions.
-// D-9: MCP agents can only record new active decisions and never supersede existing decisions.
+// MCP tool record_decision: proposes a decision after verifying browse + comment permissions (R5.3, D-49).
+// A person approves it on the panel; D-9: an agent never supersedes an existing decision.
 export const mcpRecordDecision = async (
   { projectKey, issueKey, accountId, text, reason },
-  { jira, store },
+  { jira, decisions, suggestions },
 ) => {
   const input = validateRecordInput({ issueKey, text, reason });
   if (input.error) return { error: input.error };
@@ -107,9 +108,5 @@ export const mcpRecordDecision = async (
     return { error: 'Caller does not have permission to comment on this issue.' };
   }
 
-  const saved = await recordChecked(issue, { accountId, text, reason, keyPrefix: 'mcp' }, store);
-  if (!saved) {
-    return { error: 'Unable to record decision.' };
-  }
-  return { decision: { ...decisionSummary(saved), status: saved.status } };
+  return proposeDecision({ issue, accountId, text, reason }, { suggestions, decisions });
 };

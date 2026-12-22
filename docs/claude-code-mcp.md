@@ -72,8 +72,8 @@ Run these four checks in Claude Code against a Jira project you can browse (e.g.
    - `issueKey: "DESIGN-12"`
    - `text`: short decision statement (up to 500 characters)
    - Optional `reason`: rationale (up to 2000 characters)
-   Confirm it succeeds and returns the recorded active decision.
-   *(Note: By rule D-9, `record-decision` only adds an active decision and cannot supersede existing decisions; only a person in the Jira issue panel UI can supersede a decision.)*
+   Confirm it returns a `suggestion` with `status: "pending"`. A person must approve it in the Decision Hook panel of the issue.
+   *(Note: By rule D-9, `record-decision` only proposes a decision and cannot supersede existing decisions; only a person in the Jira issue panel UI can supersede a decision.)*
 
-4. **Confirm persistence (`get-decisions-for`):**
-   Call `get-decisions-for` with `projectKey: "DESIGN"` again and verify the newly recorded decision appears with `status: "active"` (and is visible in the Decision Hook panel on `DESIGN-12`).
+4. **Approve and confirm (`get-decisions-for`):**
+   Open `DESIGN-12`, find the suggestion in the Decision Hook panel and click **Approve**. Then call `get-decisions-for` with `projectKey: "DESIGN"` and verify the decision appears with `status: "active"`.

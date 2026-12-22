@@ -17,7 +17,7 @@ Data is kept in Forge hosted storage, separately for each installation (each Jir
 | Dismissal | issue id, decision id, id of the person who clicked "Not a conflict", time |
 | Setting | one switch per site: LLM re-score, off by default |
 
-A decision is created when someone writes a comment that starts with `Decision:`, uses the Record decision button, or records one through the Rovo agent or an MCP client. The app reads issue fields, comments and user ids through the Jira API with the scopes `read:jira-work`, `write:jira-work` and `read:jira-user`. It writes to Jira only for the demo data: the Seed demo data button creates demo issues and demo `Decision:` comments, and Delete demo data deletes those issues.
+A decision is created when someone writes a comment that starts with `Decision:`, approves a suggestion in the issue panel (a comment that says a decision was made, or one proposed by an MCP client), or records one through the Rovo agent. The app reads issue fields, comments and user ids through the Jira API with the scopes `read:jira-work`, `write:jira-work` and `read:jira-user`. It writes to Jira only for the demo data: the Seed demo data button creates demo issues and demo `Decision:` comments, and Delete demo data deletes those issues.
 
 ## What the app sends to an AI model
 
