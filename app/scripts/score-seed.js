@@ -42,9 +42,11 @@ const wantedCues = expected.flatMap((i) => i.comments.filter((c) => c.label === 
 const foundCues = ISSUES.flatMap((i) => i.comments.filter((c) => isCue(i, c)).map((c) => key(i.summary, commentText(c))));
 report('cue suggestions (rules)', foundCues, wantedCues);
 
+// D-49: the parent epic is always considered.
+const parentOf = (i) => new Set(i.parent ? [String(ISSUES.findIndex((p) => p.summary === i.parent))] : []);
 const wantedConflicts = expected.flatMap((i) => i.conflictsWith.map((d) => key(i.summary, d)));
 const foundConflicts = ISSUES.flatMap((i, n) =>
-  i.done ? [] : findCandidates({ id: String(n), labels: i.labels, components: [], text: `${i.summary}\n${i.description}` }, decisions).map((d) => key(i.summary, d.text)),
+  i.done ? [] : findCandidates({ id: String(n), labels: i.labels, components: [], text: `${i.summary}\n${i.description}`, related: parentOf(i) }, decisions).map((d) => key(i.summary, d.text)),
 );
 report('conflicts', foundConflicts, wantedConflicts);
 console.log(`seeded: ${ISSUES.length} issues, ${ISSUES.reduce((n, i) => n + i.comments.length, 0)} comments`);

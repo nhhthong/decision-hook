@@ -5,9 +5,15 @@ import { unverified } from './rerank.js';
 import { commentVisible } from './visible.js';
 
 // A move is checked too: D-3 keeps a decision inside its project.
-const CHECKED_FIELDS = ['summary', 'description', 'labels', 'components', 'project', 'status'];
+const CHECKED_FIELDS = ['summary', 'description', 'labels', 'components', 'project', 'status', 'parent', 'Parent', 'Link'];
 
-const inputs = ({ fields: f }) => JSON.stringify([f.project.id, f.security, f.summary, f.description, f.labels, f.components, f.status?.statusCategory?.key]);
+// D-49: the parent epic and the issues linked directly (one level). A link can point either way.
+const relatedIds = ({ fields: f }) => new Set([f.parent?.id, ...(f.issuelinks ?? []).map((l) => (l.outwardIssue ?? l.inwardIssue)?.id)].filter(Boolean));
+
+const inputs = (issue) => {
+  const f = issue.fields;
+  return JSON.stringify([f.project.id, f.security, f.summary, f.description, f.labels, f.components, f.status?.statusCategory?.key, [...relatedIds(issue)]]);
+};
 
 const isDone = (issue) => issue.fields.status?.statusCategory?.key === 'done';
 
@@ -47,7 +53,7 @@ export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, chan
   const dismissed = new Set((await dismissals.listForIssue(issue.id)).map((r) => r.decisionId));
   const text = `${summary}\n${description ? plainText(description, ['mention']) : ''}`;
   const candidates = findCandidates(
-    { id: issue.id, labels, components: components.map((c) => c.name), text },
+    { id: issue.id, labels, components: components.map((c) => c.name), text, related: relatedIds(issue) },
     (await decisions.listForProject(project.id)).filter((d) => !dismissed.has(d.commentId)),
   );
   // R7.1: before the check of the latest text below, so an edit made during the call is still caught.
