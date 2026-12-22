@@ -285,3 +285,10 @@ test('a change of the parent or of a link is checked, and an edit made while the
   await checkIssue(created, f);
   assert.equal(f.rows.size, 0);
 });
+
+test('an update event without a changelog is ignored instead of failing', async () => {
+  const f = fakes({ rerank: async (issue, candidates) => ({ found: candidates, verified: true }) });
+  await checkIssue({ eventType: 'avi:jira:updated:issue', issue: { id: '2' } }, f);
+  assert.deepEqual(f.asked, []);
+  assert.equal(f.rows.size, 0);
+});

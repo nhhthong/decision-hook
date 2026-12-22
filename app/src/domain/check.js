@@ -37,8 +37,8 @@ const storeFound = async (conflicts, issue, rows, found, verified) => {
 // and keeps the best rule matches, not verified.
 export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, changelog }, { jira, decisions, conflicts, dismissals, rerank = async (issue, candidates) => unverified(candidates) }) => {
   if (selfGenerated) return;
-  // D-7 and D-49: every new issue, after that only changes to these fields.
-  if (eventType === 'avi:jira:updated:issue' && !changelog.items.some((i) => CHECKED_FIELDS.includes(i.fieldId ?? i.field))) return;
+  // D-7 and D-49: every new issue, after that only changes to these fields. An update event with no changelog (seen on dev right after a create) names no changed field.
+  if (eventType === 'avi:jira:updated:issue' && !changelog?.items?.some((i) => CHECKED_FIELDS.includes(i.fieldId ?? i.field))) return;
   const issue = await jira.getIssueText(id);
   if (!issue || issue.fields.security) return;
 
