@@ -75,3 +75,9 @@ test('a counter that cannot be read leaves the panel without Still valid?', asyn
   assert.equal(data.decisions.length, 1);
   assert.equal(data.decisions[0].stillValid, undefined);
 });
+
+test('a conflict row the model could not check shows as unverified, and one it checked does not', async () => {
+  const stored = { a: active('s1'), b: active('s1') };
+  const data = await panel(stored, [{ decisionId: 'a', unverified: true }, { decisionId: 'b' }]);
+  assert.deepEqual(data.conflicts.map((d) => d.unverified), [true, undefined]);
+});

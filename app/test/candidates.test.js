@@ -29,7 +29,7 @@ test('the issue own decision and superseded decisions are never candidates', () 
   assert.deepEqual(findCandidates(issue({ labels: ['x'] }), decisions), []);
 });
 
-test('at most three, shared labels and components before keywords, then the newest', () => {
+test('shared labels and components come before keywords, then the newest', () => {
   const decisions = [
     decision({ commentId: 'words' }),
     decision({ commentId: 'old', labels: ['x'], createdAt: '2026-12-01T10:00:00.000+0700' }),
@@ -37,7 +37,12 @@ test('at most three, shared labels and components before keywords, then the newe
     decision({ commentId: 'two-tags', labels: ['x'], components: ['c'], createdAt: '2026-11-01T10:00:00.000+0700' }),
   ];
   const found = findCandidates(issue({ labels: ['x'], components: ['c'], text: 'database data' }), decisions);
-  assert.deepEqual(ids(found), ['two-tags', 'new', 'old']);
+  assert.deepEqual(ids(found), ['two-tags', 'new', 'old', 'words']);
+});
+
+test('at most 20 candidates go on', () => {
+  const many = Array.from({ length: 25 }, (_, i) => decision({ commentId: `c${i}`, labels: ['x'] }));
+  assert.equal(findCandidates(issue({ labels: ['x'], text: 'database' }), many).length, 20);
 });
 
 test('links, contractions and filler words are not shared topics', () => {

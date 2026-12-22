@@ -265,6 +265,9 @@ app:
           # No longer written. A deployed attribute cannot be removed.
           status:
             type: string
+          # D-49: true when the rules matched and the model could not check it.
+          unverified:
+            type: boolean
           createdAt:
             type: string
         indexes:

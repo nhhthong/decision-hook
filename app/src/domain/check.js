@@ -1,5 +1,6 @@
 import { plainText } from './decision.js';
 import { findCandidates } from './candidates.js';
+import { unverified } from './rerank.js';
 
 // A move is checked too: D-3 keeps a decision inside its project.
 const CHECKED_FIELDS = ['summary', 'description', 'labels', 'components', 'project', 'status'];
@@ -7,8 +8,9 @@ const CHECKED_FIELDS = ['summary', 'description', 'labels', 'components', 'proje
 const inputs = ({ fields: f }) => JSON.stringify([f.project.id, f.security, f.summary, f.description, f.labels, f.components, f.status?.statusCategory?.key]);
 
 // Keeps the open conflicts of an issue in step with what the issue says now.
-// `rerank` is the optional LLM step (R7.1); the demo seed leaves it out and keeps the rules result.
-export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, changelog }, { jira, decisions, conflicts, dismissals, rerank = async (issue, candidates) => candidates }) => {
+// `rerank` is the LLM step (R7.1, D-49) and returns the conflicts to keep and whether the model checked them; the demo seed leaves it out
+// and keeps the best rule matches, not verified.
+export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, changelog }, { jira, decisions, conflicts, dismissals, rerank = async (issue, candidates) => unverified(candidates) }) => {
   if (selfGenerated) return;
   // D-7 and D-49: every new issue, after that only changes to these fields.
   if (eventType === 'avi:jira:updated:issue' && !changelog.items.some((i) => CHECKED_FIELDS.includes(i.fieldId ?? i.field))) return;
@@ -30,7 +32,7 @@ export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, chan
     (await decisions.listForProject(project.id)).filter((d) => !dismissed.has(d.commentId)),
   );
   // R7.1: before the check of the latest text below, so an edit made during the call is still caught.
-  const found = await rerank({ text, projectId: project.id }, candidates);
+  const { found, verified } = await rerank({ text, projectId: project.id }, candidates);
 
   // An edit made while this run was reading has its own event, and that run writes.
   const latest = await jira.getIssueText(id);
@@ -42,13 +44,15 @@ export const checkIssue = async ({ selfGenerated, eventType, issue: { id }, chan
     if (!wanted.has(row.decisionId)) await conflicts.remove(issue.id, row.decisionId);
   }
   for (const { commentId } of found) {
-    if (rows.some((r) => r.decisionId === commentId)) continue;
+    // A row the model has not checked is written again once it has.
+    if (rows.some((r) => r.decisionId === commentId && Boolean(r.unverified) === !verified)) continue;
     await conflicts.set({
       issueId: issue.id,
       issueKey: issue.key,
       projectId: project.id,
       decisionId: commentId,
       createdAt: new Date().toISOString(),
+      ...(!verified && { unverified: true }),
     });
   }
 };

@@ -18,7 +18,9 @@ export const panelData = async ({ issueId, projectId }, { decisions, conflicts, 
     Promise.all(
       open.map(async (row) => {
         const decision = await openDecision({ ...row, issueId }, { dismissals, decisions });
-        return decision && (await visibleOrHidden(decision, projectId, jira)) ? decision : null;
+        if (!decision || !(await visibleOrHidden(decision, projectId, jira))) return null;
+        // D-49: the model could not check this one; the person sees it as a guess from the rules.
+        return row.unverified ? { ...decision, unverified: true } : decision;
       }),
     ),
   ]);

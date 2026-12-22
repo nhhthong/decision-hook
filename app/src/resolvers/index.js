@@ -6,13 +6,11 @@ import { panelData } from '../domain/panel.js';
 import { recordDecision } from '../domain/record.js';
 import { retireDecision } from '../domain/retire.js';
 import { supersedeDecision } from '../domain/supersede.js';
-import { changeRerank } from '../domain/switch.js';
 import { jira, jiraAsUser } from '../handlers/jira.js';
 import { conflictStore } from '../store/conflicts.js';
 import { decisionStore } from '../store/decisions.js';
 import { demoStore } from '../store/demo.js';
 import { dismissalStore } from '../store/dismissals.js';
-import { settingsStore } from '../store/settings.js';
 
 const resolver = new Resolver();
 const stores = { decisions: decisionStore, conflicts: conflictStore, dismissals: dismissalStore, jira };
@@ -25,12 +23,6 @@ resolver.define('list', ({ context }) => panel(context));
 // The project page: the project comes from the app context, and Jira is read as the person (D-20).
 resolver.define('overview', ({ context }) =>
   projectOverview({ projectId: context.extension.project.id }, { ...stores, jira: jiraAsUser }),
-);
-
-// R7.1: the LLM re-score switch of this site.
-resolver.define('getRerank', () => settingsStore.rerankOn());
-resolver.define('setRerank', ({ payload, context }) =>
-  changeRerank({ on: payload?.on, projectKey: context.extension.project.key }, { jira: jiraAsUser, settings: settingsStore }),
 );
 
 // Demo data (R6.1): Jira is written as the app, so any person who can open the page can seed and delete. Delete takes only the issues

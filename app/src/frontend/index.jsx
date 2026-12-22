@@ -36,6 +36,7 @@ const Decision = ({ decision, supersededByText, onSupersede, onRetire }) => {
       </Text>
       {decision.labels.length > 0 && <Text>Labels: {decision.labels.join(', ')}</Text>}
       {decision.components.length > 0 && <Text>Components: {decision.components.join(', ')}</Text>}
+      {decision.unverified && <Text>Not checked by the AI: matched by keywords only.</Text>}
       {decision.stillValid && <Text>Still valid? Many tickets say this is not a conflict.</Text>}
       {decision.status === 'active' && !superseding && (onSupersede || onRetire) && (
         <ButtonGroup>

@@ -27,7 +27,10 @@ export const keywords = (text) =>
 
 const shared = (a, b) => [...a].filter((item) => [...b].includes(item)).length;
 
-// ADR 0001: a shared component, a shared label or at least two shared keywords. The best three first.
+// D-49: how many ranked candidates the rules pass on to the model.
+export const MAX_CANDIDATES = 20;
+
+// ADR 0001: a shared component, a shared label or at least two shared keywords. The best ones first.
 export const findCandidates = (issue, decisions) => {
   const words = keywords(issue.text);
   return decisions
@@ -39,6 +42,6 @@ export const findCandidates = (issue, decisions) => {
     }))
     .filter((c) => c.tags > 0 || c.words >= 2)
     .sort((a, b) => b.tags - a.tags || b.words - a.words || b.decision.createdAt.localeCompare(a.decision.createdAt))
-    .slice(0, 3)
+    .slice(0, MAX_CANDIDATES)
     .map((c) => c.decision);
 };
