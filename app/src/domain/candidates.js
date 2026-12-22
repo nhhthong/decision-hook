@@ -26,7 +26,10 @@ export const keywords = (text) =>
       .map(stem),
   );
 
-const shared = (a, b) => [...a].filter((item) => [...b].includes(item)).length;
+// The label every demo issue carries is bookkeeping: it must not make all demo issues and decisions match one another.
+export const DEMO_LABEL = 'dh-demo';
+
+const shared = (a, b) => [...a].filter((item) => item !== DEMO_LABEL && [...b].includes(item)).length;
 
 // D-49: how many ranked candidates the rules pass on to the model.
 export const MAX_CANDIDATES = 20;
