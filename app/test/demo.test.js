@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deleteDemo, seedDemo } from '../src/domain/demo.js';
+import { readFileSync } from 'node:fs';
+import { ISSUES, commentText, deleteDemo, seedDemo } from '../src/domain/demo.js';
 
+const answers = JSON.parse(readFileSync(new URL('./fixtures/seed-v2-answers.json', import.meta.url), 'utf8'));
+const DECISIONS = ISSUES.flatMap((i) => i.comments).filter((c) => c.text).length;
+const COMMENTS = ISSUES.flatMap((i) => i.comments).length;
 const input = { projectId: 'p1', projectKey: 'DESIGN', accountId: 'u1' };
 
 // A small Jira and entity store in memory. `real` holds issues the app did not make.
@@ -72,13 +76,14 @@ const issueKeyOf = (w, summaryStart) => demoIssues(w).find((i) => i.fields.summa
 test('seed creates labelled issues and comments, and stores the decisions with a supersede pair', async () => {
   const w = world();
   const result = await seedDemo(input, w.deps);
-  assert.equal(result.issues.length, 3);
-  assert.equal(demoIssues(w).length, 3);
+  assert.equal(result.issues.length, ISSUES.length);
+  assert.equal(demoIssues(w).length, ISSUES.length);
+  assert.equal(w.comments.size, COMMENTS);
   assert.ok(demoIssues(w).every((i) => i.fields.project.id === 'p1'));
 
   const stored = [...w.rows.decisions.values()];
   const byText = (start) => stored.find((d) => d.text.startsWith(start));
-  assert.equal(stored.length, 3);
+  assert.equal(stored.length, DECISIONS);
   const flat = byText('Retry failed webhooks every minute');
   const backoff = byText('Retry failed webhooks with exponential backoff');
   assert.equal(flat.status, 'superseded');
@@ -93,32 +98,52 @@ test('seed creates labelled issues and comments, and stores the decisions with a
   assert.deepEqual(rest.labels, ['api']);
 });
 
-test('seed leaves one open conflict, on the issue that goes against an active decision', async () => {
+test('seed leaves an open conflict on the issue that goes against an active decision, and none against a superseded one', async () => {
   const w = world();
   await seedDemo(input, w.deps);
   const rest = [...w.rows.decisions.values()].find((d) => d.text.startsWith('Use REST'));
+  const flat = [...w.rows.decisions.values()].find((d) => d.text.startsWith('Retry failed webhooks every minute'));
   const rows = [...w.rows.conflicts.values()];
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].issueKey, issueKeyOf(w, 'Add a GraphQL endpoint'));
-  assert.equal(rows[0].decisionId, rest.commentId);
-  assert.equal(rows[0].projectId, 'p1');
+  const graphql = rows.find((r) => r.issueKey === issueKeyOf(w, 'Add a GraphQL endpoint'));
+  assert.equal(graphql.decisionId, rest.commentId);
+  assert.equal(graphql.projectId, 'p1');
+  assert.ok(rows.every((r) => r.decisionId !== flat.commentId));
 });
 
 test('seed twice leaves one set, and delete then seed works', async () => {
   const w = world();
   await seedDemo(input, w.deps);
   await seedDemo(input, w.deps);
-  assert.equal(demoIssues(w).length, 3);
-  assert.equal(w.rows.decisions.size, 3);
-  assert.equal(w.rows.conflicts.size, 1);
-  assert.equal(w.log.deleted.length, 3);
+  const conflicts = w.rows.conflicts.size;
+  assert.equal(demoIssues(w).length, ISSUES.length);
+  assert.equal(w.rows.decisions.size, DECISIONS);
+  assert.ok(conflicts > 0);
+  assert.equal(w.log.deleted.length, ISSUES.length);
 
   await deleteDemo(input, w.deps);
   assert.equal(demoIssues(w).length, 0);
+  assert.equal(w.rows.decisions.size, 0);
+  assert.equal(w.rows.conflicts.size, 0);
   await seedDemo(input, w.deps);
-  assert.equal(demoIssues(w).length, 3);
-  assert.equal(w.rows.decisions.size, 3);
-  assert.equal(w.rows.conflicts.size, 1);
+  assert.equal(demoIssues(w).length, ISSUES.length);
+  assert.equal(w.rows.decisions.size, DECISIONS);
+  assert.equal(w.rows.conflicts.size, conflicts);
+});
+
+test('every seeded comment has an expected answer and every answer a seeded comment', () => {
+  const seeded = answers.issues.filter((i) => !i.needs);
+  assert.deepEqual(seeded.map((i) => i.summary), ISSUES.map((i) => i.summary));
+  for (const issue of ISSUES) {
+    const expected = seeded.find((i) => i.summary === issue.summary);
+    assert.deepEqual(expected.comments.map((c) => c.text), issue.comments.map(commentText));
+  }
+  const labels = ['decision', 'not-decision', 'chat'];
+  const all = answers.issues.flatMap((i) => i.comments);
+  assert.ok(all.every((c) => labels.includes(c.label) && (c.label === 'decision') === Boolean(c.decision)));
+  // Each expected conflict names a decision of the answers.
+  const decisions = all.map((c) => c.decision);
+  assert.ok(answers.issues.flatMap((i) => i.conflictsWith).every((d) => decisions.includes(d)));
+  assert.ok(answers.issues.filter((i) => i.needs).every((i) => !ISSUES.some((s) => s.summary === i.summary)));
 });
 
 test('delete on an empty project does nothing', async () => {
@@ -183,9 +208,9 @@ test('seed stops when Jira refuses an issue, and the next seed starts clean', as
   assert.equal(w.rows.conflicts.size, 0);
 
   w.log.refuse = null;
-  assert.equal((await seedDemo(input, w.deps)).issues.length, 3);
-  assert.equal(demoIssues(w).length, 3);
-  assert.equal(w.rows.decisions.size, 3);
+  assert.equal((await seedDemo(input, w.deps)).issues.length, ISSUES.length);
+  assert.equal(demoIssues(w).length, ISSUES.length);
+  assert.equal(w.rows.decisions.size, DECISIONS);
 });
 
 test('seed fails loudly when the project secures its issues, so no decision can be stored', async () => {
@@ -212,7 +237,7 @@ test('seed lists each issue it made, so delete can reach one made before a failu
 
 test('seed on an empty project does not need the app to delete anything', async () => {
   const w = world({ canDelete: false });
-  assert.equal((await seedDemo(input, w.deps)).issues.length, 3);
+  assert.equal((await seedDemo(input, w.deps)).issues.length, ISSUES.length);
 });
 
 // Delete says "run it again to finish", so a rerun after a failure must leave no stored row behind.
