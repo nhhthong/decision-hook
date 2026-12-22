@@ -3,6 +3,7 @@ import { recordDecisionByKey } from '../domain/record.js';
 import { decisionStore } from '../store/decisions.js';
 import { callerId } from './caller.js';
 import { jiraAsUser } from './jira.js';
+import { requestRecheck } from './recheck.js';
 
 // The Rovo action "list-decisions". Inside an issue view the platform also sends the project in context.
 export const onListDecisions = (payload) =>
@@ -20,5 +21,5 @@ export const onRecordDecision = (payload, context) =>
       text: payload?.decision ?? payload?.text,
       reason: payload?.reason,
     },
-    { jira: jiraAsUser, user: jiraAsUser, store: decisionStore },
+    { jira: jiraAsUser, user: jiraAsUser, store: decisionStore, recheck: requestRecheck },
   );

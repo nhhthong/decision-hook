@@ -7,6 +7,7 @@ import { retireDecision } from '../domain/retire.js';
 import { approveSuggestion, rejectSuggestion } from '../domain/suggest.js';
 import { supersedeDecision } from '../domain/supersede.js';
 import { jira, jiraAsUser } from '../handlers/jira.js';
+import { requestRecheck } from '../handlers/recheck.js';
 import { conflictStore } from '../store/conflicts.js';
 import { decisionStore } from '../store/decisions.js';
 import { demoStore } from '../store/demo.js';
@@ -51,7 +52,7 @@ resolver.define('supersede', ({ payload, context }) =>
       text: payload?.text,
       reason: payload?.reason,
     },
-    { jira, user: jiraAsUser, decisions: decisionStore },
+    { jira, user: jiraAsUser, decisions: decisionStore, recheck: requestRecheck },
   ),
 );
 
@@ -69,7 +70,7 @@ const suggestionInput = ({ payload, context }) => ({
   accountId: context.accountId,
 });
 resolver.define('approveSuggestion', (request) =>
-  approveSuggestion(suggestionInput(request), { suggestions: suggestionStore, decisions: decisionStore, jira, user: jiraAsUser }),
+  approveSuggestion(suggestionInput(request), { suggestions: suggestionStore, decisions: decisionStore, jira, user: jiraAsUser, recheck: requestRecheck }),
 );
 resolver.define('rejectSuggestion', (request) => rejectSuggestion(suggestionInput(request), { suggestions: suggestionStore, user: jiraAsUser }));
 

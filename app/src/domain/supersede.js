@@ -4,7 +4,7 @@ import { saveDecision } from './save.js';
 // D-9: only a person in the UI replaces an active decision with a newer one; the old one stays in history.
 export const supersedeDecision = async (
   { issueId, projectId, accountId, oldDecisionId, text, reason },
-  { jira, user, decisions },
+  { jira, user, decisions, recheck },
 ) => {
   if (typeof oldDecisionId !== 'string' || !oldDecisionId) return null;
   const old = await decisions.get(oldDecisionId);
@@ -31,5 +31,6 @@ export const supersedeDecision = async (
     await decisions.set(old.commentId, old);
     throw error;
   }
+  await recheck?.(created);
   return { replaced, created };
 };

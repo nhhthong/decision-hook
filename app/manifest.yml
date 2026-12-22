@@ -180,7 +180,14 @@ modules:
           type: string
           required: false
           description: Optional explanation or rationale for the decision (up to 2000 characters).
+  consumer:
+    - key: recheck-consumer
+      queue: recheck
+      function: on-recheck
   function:
+    - key: on-recheck
+      handler: index.onRecheck
+      timeoutSeconds: 300
     - key: on-list-decisions
       handler: index.onListDecisions
     - key: on-record-decision

@@ -62,7 +62,7 @@ const decidable = async ({ suggestionId, projectId, accountId }, { suggestions, 
 };
 
 // Approve turns the suggestion into a decision through the shared save, keyed by the comment id. Returns the decision, or null.
-export const approveSuggestion = async (input, { suggestions, decisions, jira, user }) => {
+export const approveSuggestion = async (input, { suggestions, decisions, jira, user, recheck }) => {
   const suggestion = await decidable(input, { suggestions, user });
   if (!suggestion) return null;
   // D-6: the comment may have been restricted or deleted, and the issue secured or moved, since the suggestion was made.
@@ -89,6 +89,7 @@ export const approveSuggestion = async (input, { suggestions, decisions, jira, u
       status: 'active',
     };
     await saveDecision(decisions, decision);
+    await recheck?.(decision);
   }
   await suggestions.remove(suggestion.commentId);
   return decision;

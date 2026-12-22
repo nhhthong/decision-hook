@@ -71,7 +71,7 @@ export const recordChecked = (issue, input, store) =>
   );
 
 // Stores a decision requested from Rovo chat by issue key, running under asUser() (D-20).
-export const recordDecisionByKey = async ({ issueKey, accountId, text, reason }, { jira, user, store }) => {
+export const recordDecisionByKey = async ({ issueKey, accountId, text, reason }, { jira, user, store, recheck }) => {
   if (typeof issueKey !== 'string' || !ISSUE_KEY.test(issueKey.trim())) {
     return { error: 'Ask for the Jira issue key, such as DESIGN-1.' };
   }
@@ -98,5 +98,6 @@ export const recordDecisionByKey = async ({ issueKey, accountId, text, reason },
   if (!saved) {
     return { error: 'Unable to record decision.' };
   }
+  await recheck?.(saved);
   return { ...decisionSummary(saved), status: saved.status };
 };

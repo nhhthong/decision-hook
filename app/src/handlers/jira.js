@@ -44,6 +44,9 @@ const client = (as) => {
       if (!response.ok && response.status !== 404) throw new Error(`Jira answered ${response.status}`);
       return true;
     },
+    // JQL through the enhanced search; the first 50 issues only.
+    searchIssues: async (jql) =>
+      (await send(route`/rest/api/3/search/jql`, 'POST', { jql, maxResults: 50, fields: ['project', 'labels', 'components', 'security', 'summary', 'description', 'status'] }))?.issues ?? [],
     getComment: (issueId, commentId) => read(route`/rest/api/3/issue/${issueId}/comment/${commentId}`),
     getIssue: (issueId) => read(route`/rest/api/3/issue/${issueId}?fields=project,labels,components,security`),
     getIssueText: (issueId) =>

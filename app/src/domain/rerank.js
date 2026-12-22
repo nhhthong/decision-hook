@@ -1,8 +1,8 @@
-const TOOL = {
+export const SCORE_TOOL = {
   type: 'function',
   function: {
     name: 'score_candidates',
-    description: 'Score every candidate decision: does the issue go against it, and how strongly.',
+    description: 'Score every candidate: does it conflict, and how strongly.',
     parameters: {
       type: 'object',
       properties: {
@@ -34,10 +34,10 @@ const prompt = (issue, candidates) =>
 
 // The model answers once for all candidates, with the arguments as JSON text or as an object.
 // Every candidate needs exactly one row: an unknown, repeated or missing id is a bad answer.
-const parse = (response, candidates) => {
+export const parseScores = (response, candidateIds) => {
   const raw = response.choices[0].message.tool_calls[0].function.arguments;
   const { decisions } = typeof raw === 'string' ? JSON.parse(raw) : raw;
-  const ids = new Set(candidates.map((d) => d.commentId));
+  const ids = new Set(candidateIds);
   const valid =
     Array.isArray(decisions) &&
     decisions.length === ids.size &&
@@ -46,7 +46,7 @@ const parse = (response, candidates) => {
   return decisions;
 };
 
-const timeout = (ms) => {
+export const startTimer = (ms) => {
   let timer;
   const expired = new Promise((_, reject) => {
     timer = setTimeout(() => reject(new Error(`no answer after ${ms} ms`)), ms);
@@ -67,7 +67,7 @@ const onlyVisible = async (candidates, visible) => {
 // D-49: it judges every check, within the hourly budget. An exhausted budget or any failure gives the best rule matches, not verified.
 export const rerank = async (issue, candidates, { visible, chat, timeoutMs, budget }) => {
   if (candidates.length === 0) return { found: [], verified: true };
-  const limit = timeout(timeoutMs);
+  const limit = startTimer(timeoutMs);
   try {
     const allowed = await onlyVisible(candidates, visible);
     // Counts only, never text: the log proves the filter ran (N-35).
@@ -83,12 +83,12 @@ export const rerank = async (issue, candidates, { visible, chat, timeoutMs, budg
         // One row per candidate: the answer grows with their number.
         max_completion_tokens: 100 + 40 * allowed.length,
         messages: [{ role: 'user', content: prompt(issue, allowed) }],
-        tools: [TOOL],
-        tool_choice: { type: 'function', function: { name: TOOL.function.name } },
+        tools: [SCORE_TOOL],
+        tool_choice: { type: 'function', function: { name: SCORE_TOOL.function.name } },
       }),
       limit.expired,
     ]);
-    const scores = parse(response, allowed);
+    const scores = parseScores(response, allowed.map((d) => d.commentId));
     const kept = allowed
       .map((decision, index) => ({ decision, index, row: scores.find((s) => s.id === decision.commentId) }))
       .filter((c) => c.row.conflict)
