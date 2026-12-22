@@ -261,7 +261,6 @@
     },
     {
       "summary": "Platform data storage",
-      "needs": "an Epic issue type: createIssue sends the first non-subtask type, so the issue would be a plain task",
       "description": "Epic for every storage choice of the platform.",
       "labels": [
         "database"
@@ -277,7 +276,6 @@
     },
     {
       "summary": "Add Mongo cache layer",
-      "needs": "a parent link to the epic \"Platform data storage\": createIssue sends no parent field",
       "description": "Cache hot order data in MongoDB to speed up the order list.",
       "labels": [],
       "conflictsWith": [
@@ -292,7 +290,6 @@
     },
     {
       "summary": "Move logging to structured JSON",
-      "needs": "a Done status: createIssue cannot transition an issue",
       "description": "Every service logs in one format that the search tool can read.",
       "labels": [
         "logging"
@@ -313,7 +310,6 @@
     },
     {
       "summary": "Prototype a GraphQL gateway",
-      "needs": "a Done status: createIssue cannot transition an issue. Expected: no warning, a Done ticket is not checked even though it goes against the REST decision",
       "description": "Spike done last quarter.",
       "labels": [
         "api"
