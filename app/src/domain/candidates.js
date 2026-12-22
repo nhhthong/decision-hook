@@ -3,7 +3,8 @@ const STOPWORDS = new Set(
   `a about add added all also an and any are as at be been before after but by can change could did do does done fix
   for from get had has have how if in into is issue it its just make may more must need needs new no not of on only or
   our over please should so some than that the their them then there these they this to under until update use used
-  uses using very wait was we were what when where which who why will with would you your`.split(/\s+/),
+  uses using very wait was we were what when where which who why will with would you your
+  actually instead let lets`.split(/\s+/),
 );
 
 // "caching" and "cache", "retries" and "retry", "payments" and "payment" must meet.

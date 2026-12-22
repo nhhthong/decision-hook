@@ -5,7 +5,7 @@ import { projectOverview } from '../domain/overview.js';
 import { panelData } from '../domain/panel.js';
 import { retireDecision } from '../domain/retire.js';
 import { approveSuggestion, rejectSuggestion } from '../domain/suggest.js';
-import { supersedeDecision } from '../domain/supersede.js';
+import { replaceDecision, supersedeDecision } from '../domain/supersede.js';
 import { jira, jiraAsUser } from '../handlers/jira.js';
 import { requestRecheck } from '../handlers/recheck.js';
 import { conflictStore } from '../store/conflicts.js';
@@ -73,5 +73,13 @@ resolver.define('approveSuggestion', (request) =>
   approveSuggestion(suggestionInput(request), { suggestions: suggestionStore, decisions: decisionStore, jira, user: jiraAsUser, recheck: requestRecheck }),
 );
 resolver.define('rejectSuggestion', (request) => rejectSuggestion(suggestionInput(request), { suggestions: suggestionStore, user: jiraAsUser }));
+
+// R1.3, D-9: the person answers yes to "Replaces X?".
+resolver.define('replaceDecision', ({ payload, context }) =>
+  replaceDecision(
+    { oldDecisionId: payload?.oldDecisionId, newDecisionId: payload?.newDecisionId, projectId: context.extension.project.id, accountId: context.accountId },
+    { decisions: decisionStore, user: jiraAsUser },
+  ),
+);
 
 export const handler = resolver.getDefinitions();

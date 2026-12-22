@@ -34,3 +34,15 @@ export const supersedeDecision = async (
   await recheck?.(created);
   return { replaced, created };
 };
+
+// R1.3, D-9: a person answers yes to "Replaces X?": the active decision X is marked superseded by the newer one.
+// The right to comment is needed on both issues, as for a supersede with a form (D-21).
+export const replaceDecision = async ({ oldDecisionId, newDecisionId, projectId, accountId }, { decisions, user }) => {
+  if (!accountId || typeof oldDecisionId !== 'string' || typeof newDecisionId !== 'string' || oldDecisionId === newDecisionId) return null;
+  const [old, current] = await Promise.all([decisions.get(oldDecisionId), decisions.get(newDecisionId)]);
+  if (!old || !current || old.projectId !== projectId || current.projectId !== projectId) return null;
+  if (old.status !== 'active' || current.status !== 'active') return null;
+  if (!(await user.canComment(current.issueId)) || !(await user.canComment(old.issueId))) return null;
+  const replaced = { ...old, status: 'superseded', supersededBy: current.commentId, updatedAt: new Date().toISOString() };
+  return (await saveDecision(decisions, replaced)) ? replaced : null;
+};

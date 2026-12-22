@@ -1,6 +1,6 @@
 import { collectProjectDecisions, formatDecisions } from './list.js';
 import { openDecision } from './panel.js';
-import { visiblePending } from './suggest.js';
+import { replacement, visiblePending } from './suggest.js';
 import { sourceVisible } from './visible.js';
 
 const MAX_CONFLICTS = 30;
@@ -55,13 +55,18 @@ export const projectOverview = async ({ projectId }, stores) => {
   ]);
   // shortcut: the newest thirty pending suggestions, two Jira reads each.
   const pending = waiting.filter((s) => s.status === 'pending').sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, MAX_CONFLICTS);
-  const suggestions = (await visiblePending(pending, projectId, stores)).map((s) => ({
-    id: s.commentId,
-    issue: s.issueKey,
-    text: s.text,
-    reason: s.reason ?? '',
-    date: s.createdAt.slice(0, 10),
-  }));
+  // R1.3: `items` holds only decisions this person may see, so only those can be named.
+  const active = items.filter((d) => d.status === 'active');
+  const suggestions = await Promise.all(
+    (await visiblePending(pending, projectId, stores)).map(async (s) => ({
+      id: s.commentId,
+      issue: s.issueKey,
+      text: s.text,
+      reason: s.reason ?? '',
+      date: s.createdAt.slice(0, 10),
+      replaces: await replacement(s.text, active, projectId, stores.jira, { exceptId: s.commentId }).catch(() => null),
+    })),
+  );
   const all = formatDecisions(items);
   return {
     decisions: all.filter((d) => d.status === 'active'),

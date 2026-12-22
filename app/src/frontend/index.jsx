@@ -21,7 +21,7 @@ import { EmptyState, ErrorState, Loading } from './states.jsx';
 const RELOAD_AFTER_CHANGE_MS = [3000, 8000];
 const RELOAD_WHEN_EMPTY_MS = 6000;
 
-const Decision = ({ decision, supersededByText, onSupersede, onRetire }) => {
+const Decision = ({ decision, supersededByText, onSupersede, onRetire, onReplace }) => {
   const [superseding, setSuperseding] = useState(false);
   return (
     <Stack space="space.050">
@@ -38,6 +38,12 @@ const Decision = ({ decision, supersededByText, onSupersede, onRetire }) => {
       {decision.components.length > 0 && <Text>Components: {decision.components.join(', ')}</Text>}
       {decision.unverified && <Text>Not checked by the AI: matched by keywords only.</Text>}
       {decision.stillValid && <Text>Still valid? Many tickets say this is not a conflict.</Text>}
+      {decision.replaces && onReplace && (
+        <Stack space="space.050" alignInline="start">
+          <Text>Replaces "{decision.replaces.text}"?</Text>
+          <Button onClick={() => onReplace(decision.replaces.commentId, decision.commentId)}>Supersede it</Button>
+        </Stack>
+      )}
       {decision.status === 'active' && !superseding && (onSupersede || onRetire) && (
         <ButtonGroup>
           {onSupersede && <Button onClick={() => setSuperseding(true)}>Supersede</Button>}
@@ -135,10 +141,14 @@ const Suggestion = ({ suggestion, onApprove, onReject }) => (
     <Text>{suggestion.text}</Text>
     {suggestion.reason && <Text>{suggestion.reason}</Text>}
     <Text>Suggested for {suggestion.issueKey}</Text>
+    {suggestion.replaces && <Text>Replaces "{suggestion.replaces.text}"?</Text>}
     <ButtonGroup>
       <Button appearance="primary" onClick={() => onApprove(suggestion.commentId)}>
         Approve
       </Button>
+      {suggestion.replaces && (
+        <Button onClick={() => onApprove(suggestion.commentId, suggestion.replaces.commentId)}>Approve and replace</Button>
+      )}
       <Button onClick={() => onReject(suggestion.commentId)}>Reject</Button>
     </ButtonGroup>
   </Stack>
@@ -207,15 +217,37 @@ const App = () => {
     );
   };
   // Approve adds the decision to the list at once: the list of the issue may lag a moment behind the write. Both need the right to comment.
-  const decide = (name) => (suggestionId) => {
+  const decide = (name) => (suggestionId, replacesId) => {
     setSuggestionError(false);
     return invoke(name, { suggestionId }).then(
-      (result) =>
-        result
+      async (result) => {
+        if (!result) return setSuggestionError(true);
+        // "Approve and replace": the old decision is marked superseded by the new one; when that fails only the approval stands.
+        const replaced = replacesId ? await invoke('replaceDecision', { oldDecisionId: replacesId, newDecisionId: result.commentId }).catch(() => null) : null;
+        if (replacesId && !replaced) setSuggestionError(true);
+        return setData((shown) => ({
+          ...shown,
+          decisions:
+            name === 'approveSuggestion'
+              ? [result, ...shown.decisions.filter((d) => d.commentId !== result.commentId).map((d) => (replaced && d.commentId === replaced.commentId ? replaced : d))]
+              : shown.decisions,
+          suggestions: shown.suggestions.filter((s) => s.commentId !== suggestionId),
+          conflicts: replaced ? shown.conflicts.filter((d) => d.commentId !== replaced.commentId) : shown.conflicts,
+        }));
+      },
+      () => setSuggestionError(true),
+    );
+  };
+  // "Replaces X?" on a decision: yes marks X superseded by it.
+  const replace = (oldDecisionId, newDecisionId) => {
+    setSuggestionError(false);
+    return invoke('replaceDecision', { oldDecisionId, newDecisionId }).then(
+      (replaced) =>
+        replaced
           ? setData((shown) => ({
               ...shown,
-              decisions: name === 'approveSuggestion' ? [result, ...shown.decisions.filter((d) => d.commentId !== result.commentId)] : shown.decisions,
-              suggestions: shown.suggestions.filter((s) => s.commentId !== suggestionId),
+              decisions: shown.decisions.map((d) => (d.commentId === oldDecisionId ? replaced : d.commentId === newDecisionId ? { ...d, replaces: undefined } : d)),
+              conflicts: shown.conflicts.filter((d) => d.commentId !== oldDecisionId),
             }))
           : setSuggestionError(true),
       () => setSuggestionError(true),
@@ -278,6 +310,7 @@ const App = () => {
           supersededByText={decisions.find((x) => x.commentId === d.supersededBy)?.text}
           onSupersede={onSuperseded}
           onRetire={retire}
+          onReplace={replace}
         />
       ))}
     </Stack>
