@@ -129,36 +129,12 @@ const DecisionForm = ({ submitLabel, oldText, onSubmit, onCancel }) => {
   );
 };
 
-const RecordForm = ({ onSaved }) => {
-  const [open, setOpen] = useState(false);
-  if (!open) {
-    return (
-      <Stack alignInline="start">
-        <Button onClick={() => setOpen(true)}>Record decision</Button>
-      </Stack>
-    );
-  }
-  return (
-    <DecisionForm
-      submitLabel="Save"
-      onCancel={() => setOpen(false)}
-      onSubmit={(payload) =>
-        invoke('record', payload).then((saved) => {
-          if (!saved) return false;
-          onSaved(saved);
-          setOpen(false);
-          return true;
-        })
-      }
-    />
-  );
-};
-
 // D-49: a comment that sounds like a decision, waiting for a person to approve or reject it.
 const Suggestion = ({ suggestion, onApprove, onReject }) => (
   <Stack space="space.050" alignInline="start">
     <Text>{suggestion.text}</Text>
-    <Text>Suggested from a comment on {suggestion.issueKey}</Text>
+    {suggestion.reason && <Text>{suggestion.reason}</Text>}
+    <Text>Suggested for {suggestion.issueKey}</Text>
     <ButtonGroup>
       <Button appearance="primary" onClick={() => onApprove(suggestion.commentId)}>
         Approve
@@ -245,11 +221,6 @@ const App = () => {
       () => setSuggestionError(true),
     );
   };
-  const onSaved = (saved) =>
-    setData((shown) => ({
-      ...shown,
-      decisions: [saved, ...shown.decisions.filter((d) => d.commentId !== saved.commentId)],
-    }));
   const onSuperseded = ({ replaced, created }) =>
     setData((shown) => ({
       ...shown,
@@ -263,7 +234,6 @@ const App = () => {
     }));
   return (
     <Stack space="space.200">
-      <RecordForm onSaved={onSaved} />
       {actionError && (
         <ErrorState title="Could not dismiss the conflict">Nothing was changed. Try Not a conflict again.</ErrorState>
       )}
@@ -287,7 +257,7 @@ const App = () => {
         </ErrorState>
       )}
       {decisions.length === 0 && conflicts.length === 0 && suggestions.length === 0 && (
-        <EmptyState>No decisions yet. Use Record decision or start a comment with "Decision:".</EmptyState>
+        <EmptyState>No decisions yet. Start a comment with "Decision:", or say what was decided in a comment.</EmptyState>
       )}
       {conflicts.length > 0 && (
         <SectionMessage appearance="warning" title="Possible conflict">

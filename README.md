@@ -8,7 +8,7 @@ Codegeist 2026 entry in Apps for Software Teams, also up for the Best Agents (`r
 
 ## What it does
 
-- A comment that starts with `Decision:`, the Record decision button, the Rovo agent or an MCP client creates a decision. In the issue panel, a person can mark it superseded.
+- A comment that starts with `Decision:` or the Rovo agent creates a decision. A comment that says a decision was made, or one proposed by an MCP client, becomes a suggestion that a person approves or rejects in the issue panel. A person can also mark a decision superseded or retired.
 - When an issue is created or edited, the panel lists active decisions it may conflict with. "Not a conflict" hides a pair for good.
 - The Decision Hook Rovo agent and three MCP tools read and record decisions from Rovo chat or Claude Code.
 
@@ -68,7 +68,7 @@ It was verified with Rovo on. The four-step test ran on a second Jira site, with
 
 | Forge module | Used for |
 |---|---|
-| `jira:issueContext` | Issue panel: decisions, possible conflicts, Record decision, supersede, Not a conflict |
+| `jira:issueContext` | Issue panel: decisions, suggestions (approve, reject), possible conflicts, supersede, retire, Not a conflict |
 | `jira:projectPage` | Project overview, demo data buttons |
 | `trigger` | Issue created or edited, comment added or deleted |
 | `llm` (`claude`) | Re-score of up to 20 conflict candidates, within an hourly budget |

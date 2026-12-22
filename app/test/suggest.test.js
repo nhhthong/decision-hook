@@ -201,7 +201,7 @@ test('the panel and the project page list pending suggestions the reader may sti
     jira: f.jira,
   };
   assert.equal((await panelData({ issueId: '10001', projectId: '10000' }, stores)).suggestions.length, 1);
-  assert.deepEqual((await projectOverview({ projectId: '10000' }, stores)).suggestions, [{ id: '555', issue: 'DESIGN-1', text: 'We decided to use REST', date: '2026-12-17' }]);
+  assert.deepEqual((await projectOverview({ projectId: '10000' }, stores)).suggestions, [{ id: '555', issue: 'DESIGN-1', text: 'We decided to use REST', reason: '', date: '2026-12-17' }]);
   f.state.found = comment('x', { visibility: { type: 'role', value: 'Developers' } });
   assert.deepEqual((await panelData({ issueId: '10001', projectId: '10000' }, stores)).suggestions, []);
   assert.deepEqual((await projectOverview({ projectId: '10000' }, stores)).suggestions, []);
@@ -218,4 +218,25 @@ test('a row the index still lists after approve or reject is not shown again', a
   const stale = [...g.rows.values()];
   await rejectSuggestion({ suggestionId: '555', projectId: '10000', accountId: 'person' }, g);
   assert.deepEqual(await visiblePending(stale, '10000', g), []);
+});
+
+test('approve of an agent suggestion needs no comment, keeps the reason and the agent caller as author (R5.3)', async () => {
+  const f = fakes();
+  f.suggestions.add({
+    commentId: 'mcp:10001:abc',
+    issueId: '10001',
+    issueKey: 'DESIGN-1',
+    projectId: '10000',
+    text: 'Use PostgreSQL',
+    reason: 'ACID',
+    authorId: 'agent-caller',
+    createdAt: '2026-12-22T10:00:00.000Z',
+    status: 'pending',
+  });
+  f.state.found = null;
+  const decision = await approve(f, { suggestionId: 'mcp:10001:abc' });
+  assert.equal(decision.commentId, 'mcp:10001:abc');
+  assert.equal(decision.reason, 'ACID');
+  assert.equal(decision.authorId, 'agent-caller');
+  assert.equal(f.rows.size, 0);
 });

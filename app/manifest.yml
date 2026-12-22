@@ -29,6 +29,12 @@ modules:
         - avi:jira:commented:issue
       filter:
         ignoreSelf: true
+    - key: comment-check
+      function: on-comment-check
+      events:
+        - avi:jira:commented:issue
+      filter:
+        ignoreSelf: true
     - key: decision-comment-deleted
       function: on-comment-deleted
       events:
@@ -151,7 +157,8 @@ modules:
       function: mcp-record-decision
       actionVerb: CREATE
       description: >
-        Records a new active decision on a Jira issue in one project that the caller can comment on.
+        Proposes a decision on a Jira issue in one project that the caller can comment on. The decision is pending: a person
+        approves or rejects it on the issue panel, and only then does it count. Tell the user it is pending review.
       inputs:
         projectKey:
           title: Project key
@@ -188,6 +195,8 @@ modules:
       handler: index.handler
     - key: on-comment
       handler: index.onComment
+    - key: on-comment-check
+      handler: index.onCommentCheck
     - key: on-comment-deleted
       handler: index.onCommentDeleted
     - key: on-issue
@@ -293,6 +302,8 @@ app:
           commentId:
             type: string
           text:
+            type: string
+          reason:
             type: string
           authorId:
             type: string

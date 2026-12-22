@@ -59,6 +59,7 @@ export const projectOverview = async ({ projectId }, stores) => {
     id: s.commentId,
     issue: s.issueKey,
     text: s.text,
+    reason: s.reason ?? '',
     date: s.createdAt.slice(0, 10),
   }));
   const all = formatDecisions(items);

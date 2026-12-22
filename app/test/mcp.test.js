@@ -285,17 +285,24 @@ const recordFakes = ({
   initial = [],
 } = {}) => {
   const saved = new Map(initial.map((d) => [d.commentId, d]));
+  const rows = new Map();
   const browseCalls = [];
   const commentCalls = [];
   const issueCalls = [];
   return {
     saved,
+    rows,
     browseCalls,
     commentCalls,
     issueCalls,
     store: {
       get: async (id) => saved.get(id),
       set: async (id, value) => void saved.set(id, value),
+    },
+    decisions: { get: async (id) => saved.get(id) },
+    suggestions: {
+      get: async (id) => rows.get(id),
+      add: async (row) => !rows.has(row.commentId) && !!rows.set(row.commentId, row),
     },
     jira: {
       canBrowseProject: async (accountId, key) => (browseCalls.push([accountId, key]), canBrowse),
@@ -306,97 +313,87 @@ const recordFakes = ({
   };
 };
 
-test('record_decision stores an active mcp:-scoped decision on the issue', async () => {
+const input = { projectKey: 'D', issueKey: 'D-10', accountId: 'acc-1', text: 'Use PostgreSQL for primary storage', reason: 'ACID transactions needed' };
+
+test('record_decision makes a pending suggestion and stores no decision', async () => {
   const f = recordFakes();
-  const result = await mcpRecordDecision(
-    {
-      projectKey: 'd',
-      issueKey: 'd-10',
-      accountId: 'acc-1',
-      text: 'Use PostgreSQL for primary storage',
-      reason: 'ACID transactions needed',
-    },
-    f,
-  );
+  const result = await mcpRecordDecision({ ...input, projectKey: 'd', issueKey: 'd-10' }, f);
   assert.deepEqual(f.browseCalls, [['acc-1', 'D']]);
   assert.deepEqual(f.issueCalls, ['D-10']);
   assert.deepEqual(f.commentCalls, [['acc-1', 'D-10']]);
-  assert.equal(f.saved.size, 1);
-  const [stored] = [...f.saved.values()];
-  assert.ok(stored.commentId.startsWith('mcp:10010:'));
-  assert.equal(stored.status, 'active');
-  assert.equal(stored.authorId, 'acc-1');
-  assert.equal(stored.issueId, '10010');
-  assert.equal(stored.issueKey, 'D-10');
-  assert.equal(stored.projectId, 'p1');
-  assert.deepEqual(stored.labels, ['arch']);
-  assert.deepEqual(stored.components, ['api']);
+  assert.equal(f.saved.size, 0);
+  const [row] = [...f.rows.values()];
+  assert.ok(row.commentId.startsWith('mcp:10010:'));
+  assert.deepEqual(
+    { ...row, createdAt: undefined },
+    {
+      commentId: row.commentId,
+      issueId: '10010',
+      issueKey: 'D-10',
+      projectId: 'p1',
+      text: 'Use PostgreSQL for primary storage',
+      reason: 'ACID transactions needed',
+      authorId: 'acc-1',
+      createdAt: undefined,
+      status: 'pending',
+    },
+  );
   assert.deepEqual(result, {
-    decision: {
+    suggestion: {
       decision: 'Use PostgreSQL for primary storage',
       reason: 'ACID transactions needed',
-      status: 'active',
+      status: 'pending',
       issue: 'D-10',
-      date: stored.createdAt.slice(0, 10),
+      date: row.createdAt.slice(0, 10),
     },
   });
+});
+
+test('record_decision twice with the same text keeps one pending suggestion', async () => {
+  const f = recordFakes();
+  await mcpRecordDecision(input, f);
+  const again = await mcpRecordDecision({ ...input, text: `  ${input.text} ` }, f);
+  assert.equal(f.rows.size, 1);
+  assert.equal(again.suggestion.status, 'pending');
+});
+
+test('record_decision for a decision already recorded or a suggestion rejected says so and adds nothing', async () => {
+  const f = recordFakes();
+  await mcpRecordDecision(input, f);
+  const [row] = [...f.rows.values()];
+  f.rows.set(row.commentId, { ...row, status: 'rejected' });
+  assert.equal((await mcpRecordDecision(input, f)).suggestion.status, 'rejected');
+
+  const g = recordFakes({ initial: [decision('10', { commentId: row.commentId, text: input.text, status: 'active' })] });
+  const res = await mcpRecordDecision(input, g);
+  assert.equal(res.decision.status, 'active');
+  assert.equal(g.rows.size, 0);
 });
 
 test('record_decision refuses caller without browse or comment permission', async () => {
   const noBrowse = recordFakes({ canBrowse: false });
-  const r1 = await mcpRecordDecision(
-    { projectKey: 'D', issueKey: 'D-10', accountId: 'acc-1', text: 'Use PostgreSQL' },
-    noBrowse,
-  );
+  const r1 = await mcpRecordDecision(input, noBrowse);
   assert.equal(typeof r1.error, 'string');
-  assert.equal(noBrowse.saved.size, 0);
+  assert.equal(noBrowse.rows.size, 0);
   assert.deepEqual(noBrowse.issueCalls, []);
 
   const noComment = recordFakes({ canComment: false });
-  const r2 = await mcpRecordDecision(
-    { projectKey: 'D', issueKey: 'D-10', accountId: 'acc-1', text: 'Use PostgreSQL' },
-    noComment,
-  );
+  const r2 = await mcpRecordDecision(input, noComment);
   assert.equal(typeof r2.error, 'string');
-  assert.equal(noComment.saved.size, 0);
+  assert.equal(noComment.rows.size, 0);
 });
 
 test('record_decision refuses missing, secured, or wrong-project issue', async () => {
-  const missing = recordFakes({ issue: null });
-  const r1 = await mcpRecordDecision(
-    { projectKey: 'D', issueKey: 'D-10', accountId: 'acc-1', text: 'Use PostgreSQL' },
-    missing,
-  );
-  assert.equal(typeof r1.error, 'string');
-  assert.equal(missing.saved.size, 0);
-
-  const secured = recordFakes({
-    issue: {
-      id: '10010',
-      key: 'D-10',
-      fields: { project: { id: 'p1' }, security: { id: '1' }, labels: [], components: [] },
-    },
-  });
-  const r2 = await mcpRecordDecision(
-    { projectKey: 'D', issueKey: 'D-10', accountId: 'acc-1', text: 'Use PostgreSQL' },
-    secured,
-  );
-  assert.equal(typeof r2.error, 'string');
-  assert.equal(secured.saved.size, 0);
-
-  const wrongProject = recordFakes({
-    issue: {
-      id: '10010',
-      key: 'OTHER-10',
-      fields: { project: { id: 'p2' }, labels: [], components: [] },
-    },
-  });
-  const r3 = await mcpRecordDecision(
-    { projectKey: 'D', issueKey: 'OTHER-10', accountId: 'acc-1', text: 'Use PostgreSQL' },
-    wrongProject,
-  );
-  assert.equal(typeof r3.error, 'string');
-  assert.equal(wrongProject.saved.size, 0);
+  for (const issue of [
+    null,
+    { id: '10010', key: 'D-10', fields: { project: { id: 'p1' }, security: { id: '1' }, labels: [], components: [] } },
+    { id: '10010', key: 'OTHER-10', fields: { project: { id: 'p2' }, labels: [], components: [] } },
+  ]) {
+    const f = recordFakes({ issue });
+    const res = await mcpRecordDecision(input, f);
+    assert.equal(typeof res.error, 'string');
+    assert.equal(f.rows.size, 0);
+  }
 });
 
 test('record_decision refuses invalid inputs without calling Jira', async () => {
@@ -416,32 +413,19 @@ test('record_decision refuses invalid inputs without calling Jira', async () => 
     { reason: 'y'.repeat(2001) },
   ]) {
     const f = recordFakes();
-    const res = await mcpRecordDecision(
-      { projectKey: 'D', issueKey: 'D-10', accountId: 'acc-1', text: 'Valid decision', ...bad },
-      f,
-    );
+    const res = await mcpRecordDecision({ ...input, ...bad }, f);
     assert.equal(typeof res.error, 'string', JSON.stringify(bad));
     assert.deepEqual(f.browseCalls, []);
     assert.deepEqual(f.issueCalls, []);
-    assert.equal(f.saved.size, 0);
+    assert.equal(f.rows.size, 0);
   }
 });
 
-test('record_decision cannot supersede existing decisions and always stores active (D-9)', async () => {
+test('record_decision never touches an existing decision (D-9)', async () => {
   const existing = decision('10', { commentId: 'form:10010:abc', text: 'Existing decision', status: 'active' });
   const f = recordFakes({ initial: [existing] });
-  const res = await mcpRecordDecision(
-    {
-      projectKey: 'D',
-      issueKey: 'D-10',
-      accountId: 'acc-1',
-      text: 'New MCP decision',
-      oldDecisionId: existing.commentId,
-    },
-    f,
-  );
-  assert.equal(res.decision.status, 'active');
-  assert.equal(f.saved.get('form:10010:abc').status, 'active');
-  assert.equal(f.saved.get('form:10010:abc').supersededBy, undefined);
-  assert.equal(f.saved.size, 2);
+  await mcpRecordDecision({ ...input, text: 'New MCP decision', oldDecisionId: existing.commentId }, f);
+  assert.deepEqual(f.saved.get('form:10010:abc'), existing);
+  assert.equal(f.saved.size, 1);
+  assert.equal(f.rows.size, 1);
 });

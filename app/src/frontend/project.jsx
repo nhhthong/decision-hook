@@ -75,8 +75,9 @@ const Suggestions = ({ suggestions, onChanged }) => {
         {suggestions.map((s) => (
           <Stack key={s.id} space="space.050" alignInline="start">
             <Text>{s.text}</Text>
+            {s.reason && <Text>{s.reason}</Text>}
             <Text>
-              Suggested on {s.date} from a comment on {s.issue}
+              Suggested on {s.date} for {s.issue}
             </Text>
             <Inline space="space.100">
               <Button appearance="primary" onClick={() => decide('approveSuggestion', s.id)}>

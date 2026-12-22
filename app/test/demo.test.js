@@ -70,6 +70,7 @@ const world = ({ allowed = true, canDelete = true, real = [], refuse = null, sec
     listForIssue: async (issueId) => [...rows.dismissals.values()].filter((r) => r.issueId === issueId),
   };
   const suggestions = {
+    get: async (commentId) => rows.suggestions.get(commentId),
     add: async (row) => !rows.suggestions.has(row.commentId) && !!rows.suggestions.set(row.commentId, row),
     remove: async (commentId) => void rows.suggestions.delete(commentId),
     listForIssue: async (issueId) => [...rows.suggestions.values()].filter((r) => r.issueId === issueId),

@@ -3,7 +3,6 @@ import { deleteDemo, seedDemo } from '../domain/demo.js';
 import { dismissConflict } from '../domain/dismiss.js';
 import { projectOverview } from '../domain/overview.js';
 import { panelData } from '../domain/panel.js';
-import { recordDecision } from '../domain/record.js';
 import { retireDecision } from '../domain/retire.js';
 import { approveSuggestion, rejectSuggestion } from '../domain/suggest.js';
 import { supersedeDecision } from '../domain/supersede.js';
@@ -41,18 +40,6 @@ resolver.define('dismiss', async ({ payload, context }) => {
     stores,
   );
 });
-
-resolver.define('record', ({ payload, context }) =>
-  recordDecision(
-    {
-      issueId: context.extension.issue.id,
-      accountId: context.accountId,
-      text: payload?.text,
-      reason: payload?.reason,
-    },
-    { jira, user: jiraAsUser, store: decisionStore },
-  ),
-);
 
 resolver.define('supersede', ({ payload, context }) =>
   supersedeDecision(

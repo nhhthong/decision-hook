@@ -1,5 +1,6 @@
 import { mcpCheckAgainstDecisions, mcpGetDecisionsFor, mcpRecordDecision } from '../domain/mcp.js';
 import { decisionStore } from '../store/decisions.js';
+import { suggestionStore } from '../store/suggestions.js';
 import { callerId } from './caller.js';
 import { jira } from './jira.js';
 const toList = (value) =>
@@ -41,5 +42,5 @@ export const onMcpRecordDecision = (payload, context) =>
       text: payload?.text,
       reason: payload?.reason,
     },
-    { jira, store: decisionStore },
+    { jira, decisions: decisionStore, suggestions: suggestionStore },
   );

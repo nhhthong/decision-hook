@@ -14,7 +14,7 @@ export const limitError = (text, reason) => {
   return null;
 };
 
-const keyFor = (issueId, seed, prefix = 'form') =>
+export const keyFor = (issueId, seed, prefix = 'form') =>
   `${prefix}:${issueId}:${createHash('sha256').update(seed).digest('hex').slice(0, 16)}`;
 
 // Validates input, checks D-21 / D-6, and builds a decision object without writing it.
