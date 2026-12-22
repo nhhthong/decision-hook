@@ -1,8 +1,17 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { decisionSummary } from './list.js';
 
 export const MAX_TEXT = 500;
 export const MAX_REASON = 2000;
 export const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/i;
+
+// The length and type limits of a decision's text and reason, as a message; null when they hold.
+export const limitError = (text, reason) => {
+  if (text.trim().length > MAX_TEXT) return `Decision text must be at most ${MAX_TEXT} characters.`;
+  if (reason != null && typeof reason !== 'string') return 'Reason must be a string.';
+  if (typeof reason === 'string' && reason.trim().length > MAX_REASON) return `Reason must be at most ${MAX_REASON} characters.`;
+  return null;
+};
 
 const keyFor = (issueId, seed, prefix = 'form') =>
   `${prefix}:${issueId}:${createHash('sha256').update(seed).digest('hex').slice(0, 16)}`;
@@ -53,6 +62,13 @@ export const recordDecision = async (input, deps) => {
   return decision;
 };
 
+// Stores a decision on an issue the caller already read and checked the comment permission of (Rovo, MCP).
+export const recordChecked = (issue, input, store) =>
+  recordDecision(
+    { issueId: issue.id, ...input },
+    { jira: { getIssue: async () => issue }, user: { canComment: async () => true }, store },
+  );
+
 // Stores a decision requested from Rovo chat by issue key, running under asUser() (D-20).
 export const recordDecisionByKey = async ({ issueKey, accountId, text, reason }, { jira, user, store }) => {
   if (typeof issueKey !== 'string' || !ISSUE_KEY.test(issueKey.trim())) {
@@ -64,15 +80,8 @@ export const recordDecisionByKey = async ({ issueKey, accountId, text, reason },
   if (typeof text !== 'string' || !text.trim()) {
     return { error: 'Ask for the decision text to record.' };
   }
-  if (text.trim().length > MAX_TEXT) {
-    return { error: `Decision text must be at most ${MAX_TEXT} characters.` };
-  }
-  if (reason != null && typeof reason !== 'string') {
-    return { error: 'Reason must be a string.' };
-  }
-  if (typeof reason === 'string' && reason.trim().length > MAX_REASON) {
-    return { error: `Reason must be at most ${MAX_REASON} characters.` };
-  }
+  const limit = limitError(text, reason);
+  if (limit) return { error: limit };
 
   const issue = await jira.getIssue(issueKey.trim().toUpperCase());
   // D-6: nothing is recorded on a secured or unreadable issue.
@@ -84,18 +93,9 @@ export const recordDecisionByKey = async ({ issueKey, accountId, text, reason },
     return { error: 'You do not have permission to comment on this issue.' };
   }
 
-  const saved = await recordDecision(
-    { issueId: issue.id, accountId, text, reason, keyPrefix: 'rovo' },
-    { jira: { getIssue: async () => issue }, user: { canComment: async () => true }, store },
-  );
+  const saved = await recordChecked(issue, { accountId, text, reason, keyPrefix: 'rovo' }, store);
   if (!saved) {
     return { error: 'Unable to record decision.' };
   }
-  return {
-    decision: saved.text,
-    reason: saved.reason ?? '',
-    issue: saved.issueKey,
-    status: saved.status,
-    date: saved.createdAt.slice(0, 10),
-  };
+  return { ...decisionSummary(saved), status: saved.status };
 };

@@ -1,3 +1,6 @@
+// The first 100 values of a custom entity index query.
+export const firstPage = async (query) => (await query.limit(100).getMany()).results.map((r) => r.value);
+
 // Every value of a custom entity index query, page by page.
 export const all = async (query) => {
   const values = [];
