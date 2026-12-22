@@ -171,6 +171,28 @@ test('a project with no Epic type or no way to Done still gets the whole seed', 
   assert.ok(demoIssues(w).every((i) => i.fields.parent === undefined && i.fields.issuetype.id === '10'));
 });
 
+test('a slow list of demo ids keeps every issue while the seed and the delete overlap', async () => {
+  const w = world();
+  const slow = () => new Promise((resolve) => setTimeout(resolve, 2));
+  const { list } = w.deps.demo;
+  // A read then a write with time in between, as the real store: two writers at once would lose an id.
+  w.deps.demo.add = async (projectId, id) => {
+    const before = await list(projectId);
+    await slow();
+    w.rows.demo.set(projectId, [...before, id]);
+  };
+  w.deps.demo.remove = async (projectId, id) => {
+    const before = await list(projectId);
+    await slow();
+    w.rows.demo.set(projectId, before.filter((x) => x !== id));
+  };
+  await seedDemo(input, w.deps);
+  assert.equal((await list('p1')).length, ISSUES.length);
+  await deleteDemo(input, w.deps);
+  assert.deepEqual(await list('p1'), []);
+  assert.equal(demoIssues(w).length, 0);
+});
+
 test('delete on an empty project does nothing', async () => {
   const w = world();
   assert.deepEqual(await deleteDemo(input, w.deps), { deleted: 0 });
